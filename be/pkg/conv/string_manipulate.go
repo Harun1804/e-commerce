@@ -1,6 +1,7 @@
 package conv
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -16,12 +17,12 @@ func StringToInt(s string) int {
 	return int(i)
 }
 
-func StringToUint(s string) uint {
+func ParseToUint(s string) (uint, error) {
 	i, err := strconv.ParseUint(s, 10, 64)
 	if err != nil {
-		return 0
+		return 0, errors.New("id parameter must be a positive number")
 	}
-	return uint(i)
+	return uint(i), nil
 }
 
 func StringToDate(s string) Date {

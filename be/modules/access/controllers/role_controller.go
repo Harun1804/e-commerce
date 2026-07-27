@@ -72,11 +72,17 @@ func (r *RoleController) GetRoleByID(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(roleID)
+	id, err := conv.ParseToUint(roleID)
+	if err != nil {
+		logger.FailIfError(2, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
 	needDetailPermission, _ := strconv.ParseBool(c.Query("needDetailPermission", "false"))
 	roleModel, err := r.roleUsecase.GetRoleByID(ctx, id, needDetailPermission)
 	if err != nil {
-		logger.FailIfError(2, err)
+		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
 
@@ -121,23 +127,28 @@ func (r *RoleController) UpdateRole(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(roleID)
+	id, err := conv.ParseToUint(roleID)
+	if err != nil {
+		logger.FailIfError(2, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
 	req := role.RoleRequest{}
 
 	if err := c.Bind().Body(&req); err != nil {
-		logger.FailIfError(2, err)
+		logger.FailIfError(3, err)
 		details := httpresponse.ErrorDetail(err)
 		return httpresponse.BadRequest(c, details)
 	}
 
 	if err := validator.Validate(&req); err != nil {
-		logger.FailIfError(3, err)
+		logger.FailIfError(4, err)
 		details := httpresponse.ErrorDetail(err)
 		return httpresponse.ValidationError(c, details)
 	}
 
 	if err := r.roleUsecase.UpdateRole(ctx, req, id); err != nil {
-		logger.FailIfError(3, err)
+		logger.FailIfError(5, err)
 		return httpresponse.Error(c, err)
 	}
 
@@ -155,9 +166,15 @@ func (r *RoleController) DeleteRole(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(roleID)
-	if err := r.roleUsecase.DeleteRole(ctx, id); err != nil {
+	id, err := conv.ParseToUint(roleID)
+	if err != nil {
 		logger.FailIfError(2, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	if err := r.roleUsecase.DeleteRole(ctx, id); err != nil {
+		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
 

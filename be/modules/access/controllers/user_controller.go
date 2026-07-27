@@ -69,10 +69,16 @@ func (u *UserController) GetUserByID(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(userID)
-	userModel, err := u.userUsecase.GetUserByID(ctx, id)
+	id, err := conv.ParseToUint(userID)
 	if err != nil {
 		logger.FailIfError(2, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	userModel, err := u.userUsecase.GetUserByID(ctx, id)
+	if err != nil {
+		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
 
@@ -114,22 +120,28 @@ func (u *UserController) UpdateUser(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(userID)
-	req := user.UpdateUserRequest{}
-	if err := c.Bind().Body(&req); err != nil {
+	id, err := conv.ParseToUint(userID)
+	if err != nil {
 		logger.FailIfError(2, err)
 		details := httpresponse.ErrorDetail(err)
 		return httpresponse.BadRequest(c, details)
 	}
 
-	if err := validator.Validate(&req); err != nil {
+	req := user.UpdateUserRequest{}
+	if err := c.Bind().Body(&req); err != nil {
 		logger.FailIfError(3, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	if err := validator.Validate(&req); err != nil {
+		logger.FailIfError(4, err)
 		details := httpresponse.ErrorDetail(err)
 		return httpresponse.ValidationError(c, details)
 	}
 
 	if err := u.userUsecase.UpdateUser(ctx, req, id); err != nil {
-		logger.FailIfError(4, err)
+		logger.FailIfError(5, err)
 		return httpresponse.Error(c, err)
 	}
 
@@ -147,10 +159,15 @@ func (u *UserController) DeleteUser(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(userID)
+	id, err := conv.ParseToUint(userID)
+	if err != nil {
+		logger.FailIfError(2, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
 
 	if err := u.userUsecase.DeleteUser(ctx, id); err != nil {
-		logger.FailIfError(2, err)
+		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
 

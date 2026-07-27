@@ -4,10 +4,10 @@ import (
 	"errors"
 	"harun1804/e-commerce/modules/access/dtos/menu"
 	"harun1804/e-commerce/modules/access/usecases"
-	"harun1804/e-commerce/pkg/conv"
 	"harun1804/e-commerce/pkg/httpresponse"
 	"harun1804/e-commerce/pkg/logger"
 	"harun1804/e-commerce/pkg/validator"
+	"harun1804/e-commerce/pkg/conv"
 
 	"github.com/gofiber/fiber/v3"
 )
@@ -95,10 +95,16 @@ func (m *MenuController) GetMenuByID(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(MenuID)
-	MenuModel, err := m.menuUsecase.GetMenuByID(ctx, id)
+	id, err := conv.ParseToUint(MenuID)
 	if err != nil {
 		logger.FailIfError(2, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	MenuModel, err := m.menuUsecase.GetMenuByID(ctx, id)
+	if err != nil {
+		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
 
@@ -143,23 +149,29 @@ func (m *MenuController) UpdateMenu(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(MenuID)
-	req := menu.MenuRequest{}
-
-	if err := c.Bind().Body(&req); err != nil {
+	id, err := conv.ParseToUint(MenuID)
+	if err != nil {
 		logger.FailIfError(2, err)
 		details := httpresponse.ErrorDetail(err)
 		return httpresponse.BadRequest(c, details)
 	}
 
-	if err := validator.Validate(&req); err != nil {
+	req := menu.MenuRequest{}
+
+	if err := c.Bind().Body(&req); err != nil {
 		logger.FailIfError(3, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	if err := validator.Validate(&req); err != nil {
+		logger.FailIfError(4, err)
 		details := httpresponse.ErrorDetail(err)
 		return httpresponse.ValidationError(c, details)
 	}
 
 	if err := m.menuUsecase.UpdateMenu(ctx, req, id); err != nil {
-		logger.FailIfError(3, err)
+		logger.FailIfError(5, err)
 		return httpresponse.Error(c, err)
 	}
 
@@ -177,9 +189,15 @@ func (m *MenuController) DeleteMenu(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(MenuID)
-	if err := m.menuUsecase.DeleteMenu(ctx, id); err != nil {
+	id, err := conv.ParseToUint(MenuID)
+	if err != nil {
 		logger.FailIfError(2, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	if err := m.menuUsecase.DeleteMenu(ctx, id); err != nil {
+		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
 

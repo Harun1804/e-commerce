@@ -11,8 +11,8 @@ func MenuRoutes(router fiber.Router, menuController controllers.MenuControllerIn
 
 	menuRoutes.Get("/", menuController.GetAllMenus)
 	menuRoutes.Get("/tree", menuController.GetMenuTree)
-	menuRoutes.Get("/:id", menuController.GetMenuByID)
+	menuRoutes.Get("/:id<int>", menuController.GetMenuByID)
 	menuRoutes.Post("/", menuController.CreateMenu)
-	menuRoutes.Put("/:id", menuController.UpdateMenu)
-	menuRoutes.Delete("/:id", menuController.DeleteMenu)
+	menuRoutes.Put("/:id<int>", menuController.UpdateMenu)
+	menuRoutes.Delete("/:id<int>", menuController.DeleteMenu)
 }

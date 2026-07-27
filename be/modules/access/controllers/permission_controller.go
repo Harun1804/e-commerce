@@ -71,10 +71,16 @@ func (p *PermissionController) GetPermissionByID(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(permissionID)
-	permissionModel, err := p.permissionUsecase.GetPermissionByID(ctx, id)
+	id, err := conv.ParseToUint(permissionID)
 	if err != nil {
 		logger.FailIfError(2, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	permissionModel, err := p.permissionUsecase.GetPermissionByID(ctx, id)
+	if err != nil {
+		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
 
@@ -119,23 +125,29 @@ func (p *PermissionController) UpdatePermission(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(permissionID)
-	req := permission.PermissionRequest{}
-
-	if err := c.Bind().Body(&req); err != nil {
+	id, err := conv.ParseToUint(permissionID)
+	if err != nil {
 		logger.FailIfError(2, err)
 		details := httpresponse.ErrorDetail(err)
 		return httpresponse.BadRequest(c, details)
 	}
 
-	if err := validator.Validate(&req); err != nil {
+	req := permission.PermissionRequest{}
+
+	if err := c.Bind().Body(&req); err != nil {
 		logger.FailIfError(3, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	if err := validator.Validate(&req); err != nil {
+		logger.FailIfError(4, err)
 		details := httpresponse.ErrorDetail(err)
 		return httpresponse.ValidationError(c, details)
 	}
 
 	if err := p.permissionUsecase.UpdatePermission(ctx, req, id); err != nil {
-		logger.FailIfError(3, err)
+		logger.FailIfError(5, err)
 		return httpresponse.Error(c, err)
 	}
 
@@ -153,9 +165,15 @@ func (p *PermissionController) DeletePermission(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id := conv.StringToUint(permissionID)
-	if err := p.permissionUsecase.DeletePermission(ctx, id); err != nil {
+	id, err := conv.ParseToUint(permissionID)
+	if err != nil {
 		logger.FailIfError(2, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	if err := p.permissionUsecase.DeletePermission(ctx, id); err != nil {
+		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
 
