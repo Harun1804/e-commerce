@@ -9,12 +9,12 @@ import (
 	"time"
 )
 
-func StringToInt(s string) int {
+func ParseToInt(s string) (int, error) {
 	i, err := strconv.ParseInt(s, 10, 64)
 	if err != nil {
-		return 0
+		return 0, err
 	}
-	return int(i)
+	return int(i), nil
 }
 
 func ParseToUint(s string) (uint, error) {
