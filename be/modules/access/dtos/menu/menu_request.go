@@ -4,7 +4,7 @@ import "harun1804/e-commerce/pkg/query"
 
 type MenuFilterSearch struct {
 	query.BaseFilter
-	ParentId uint `json:"parentId"`
+	ParentId *uint `json:"parentId" validate:"omitempty"`
 }
 
 type MenuSearchRequest struct {
@@ -14,7 +14,7 @@ type MenuSearchRequest struct {
 	SortBy       string `json:"sortBy" query:"sortBy" validate:"omitempty,oneof=id name description created_at updated_at"`
 	SortOrder    string `json:"sortOrder" query:"sortOrder" validate:"omitempty,oneof=asc desc"`
 	NeedFullData bool   `json:"needFullData" query:"needFullData" validate:"omitempty"`
-	ParentId     uint   `json:"parentId" query:"parentId" validate:"omitempty"`
+	ParentId     *uint  `json:"parentId" query:"parentId" validate:"omitempty"`
 }
 
 type MenuRequest struct {

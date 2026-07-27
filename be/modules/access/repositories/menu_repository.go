@@ -38,10 +38,14 @@ func (m *MenuRepository) GetAllMenus(ctx context.Context, filter menu.MenuFilter
 		query = query.Where("name ILIKE ?", search)
 	}
 
+	if filter.ParentId != nil {
+		query = query.Where("parent_id = ?", *filter.ParentId)
+	}
+
 	if !filter.NeedFullData {
 		query = query.
-		Limit(filter.Limit).
-		Offset(filter.Offset())
+			Limit(filter.Limit).
+			Offset(filter.Offset())
 	}
 
 	var totalRecords int64
