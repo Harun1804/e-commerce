@@ -16,20 +16,25 @@ func BuildAccessModule(db *gorm.DB) (
 	usecases.PermissionUsecaseInterface,
 	controllers.UserControllerInterface,
 	usecases.UserUsecaseInterface,
+	controllers.MenuControllerInterface,
+	usecases.MenuUsecaseInterface,
 ) {
 	roleRepo := repositories.NewRoleRepository(db)
 	permissionRepo := repositories.NewPermissionRepository(db)
 	rolePermissionRepo := repositories.NewRolePermissionRepository(db)
 	userRepo := repositories.NewUserRepository(db)
 	roleUserRepo := repositories.NewRoleUserRepository(db)
+	menuRepo := repositories.NewMenuRepository(db)
 
 	permissionUsecase := usecases.NewPermissionUsecase(permissionRepo)
 	roleUsecase := usecases.NewRoleUsecase(roleRepo, permissionUsecase, rolePermissionRepo)
 	userUsecase := usecases.NewUserUsecase(userRepo, roleUsecase, roleUserRepo)
+	menuUsecae := usecases.NewMenuUsecase(menuRepo)
 
 	roleController := controllers.NewRoleController(roleUsecase)
 	permissionController := controllers.NewPermissionController(permissionUsecase)
 	userController := controllers.NewUserController(userUsecase)
+	menuController := controllers.NewMenuController(menuUsecae)
 
-	return roleController, roleUsecase, permissionController, permissionUsecase, userController, userUsecase
+	return roleController, roleUsecase, permissionController, permissionUsecase, userController, userUsecase, menuController, menuUsecae
 }

@@ -84,6 +84,7 @@ func (r *roleUsecase) UpdateRole(ctx context.Context, role models.Role, permissi
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return errors.New(httpresponse.NotFoundMessage(r.entity, "id", role.ID))
 	}
+	
 	if err != nil {
 		return err
 	}

@@ -13,6 +13,7 @@ func RunMigrations() {
 		&accessModel.Role{},
 		&accessModel.Permission{},
 		&accessModel.User{},
+		&accessModel.Menu{},
 		&pivot.RolePermission{},
 		&pivot.RoleUser{},
 	)

@@ -12,6 +12,7 @@ type Containers struct {
 	RoleController       accessCtrl.RoleControllerInterface
 	PermissionController accessCtrl.PermissionControllerInterface
 	UserController       accessCtrl.UserControllerInterface
+	MenuController       accessCtrl.MenuControllerInterface
 }
 
 func BuildContainers() *Containers {
@@ -19,10 +20,11 @@ func BuildContainers() *Containers {
 }
 
 func NewContainers(db *gorm.DB) *Containers {
-	roleController, _, permissionController, _, userController, _ := accessMod.BuildAccessModule(db)
+	roleController, _, permissionController, _, userController, _, menuController, _ := accessMod.BuildAccessModule(db)
 	return &Containers{
 		RoleController:       roleController,
 		PermissionController: permissionController,
 		UserController:       userController,
+		MenuController:       menuController,
 	}
 }

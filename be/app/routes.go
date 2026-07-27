@@ -14,4 +14,5 @@ func SetupRoutes(app *fiber.App, container *Containers) {
 	accessRoutes.RoleRoutes(access, container.RoleController)
 	accessRoutes.PermissionRoutes(access, container.PermissionController)
 	accessRoutes.UserRoutes(access, container.UserController)
+	accessRoutes.MenuRoutes(access, container.MenuController)
 }
