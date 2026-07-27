@@ -3,7 +3,6 @@ package controllers
 import (
 	"errors"
 	"harun1804/e-commerce/modules/access/dtos/permission"
-	"harun1804/e-commerce/modules/access/models"
 	"harun1804/e-commerce/modules/access/usecases"
 	"harun1804/e-commerce/pkg/conv"
 	"harun1804/e-commerce/pkg/httpresponse"
@@ -101,13 +100,7 @@ func (p *PermissionController) CreatePermission(c fiber.Ctx) error {
 		return httpresponse.ValidationError(c, details)
 	}
 
-	reqModel := models.Permission{
-		Name:        req.Name,
-		Module:      req.Module,
-		Description: req.Description,
-	}
-
-	if err := p.permissionUsecase.CreatePermission(ctx, reqModel); err != nil {
+	if err := p.permissionUsecase.CreatePermission(ctx, req); err != nil {
 		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
@@ -141,14 +134,7 @@ func (p *PermissionController) UpdatePermission(c fiber.Ctx) error {
 		return httpresponse.ValidationError(c, details)
 	}
 
-	reqModel := models.Permission{
-		ID:          id,
-		Name:        req.Name,
-		Module:      req.Module,
-		Description: req.Description,
-	}
-
-	if err := p.permissionUsecase.UpdatePermission(ctx, reqModel); err != nil {
+	if err := p.permissionUsecase.UpdatePermission(ctx, req, id); err != nil {
 		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}

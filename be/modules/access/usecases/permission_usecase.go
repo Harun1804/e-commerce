@@ -16,8 +16,8 @@ type PermissionUsecaseInterface interface {
 	GetAllPermissions(ctx context.Context, filter permission.PermissionFilterSearch) ([]models.Permission, int64, error)
 	GetPermissionByID(ctx context.Context, id uint) (*models.Permission, error)
 	GetPermissionsByIDs(ctx context.Context, ids []uint) ([]models.Permission, error)
-	CreatePermission(ctx context.Context, permission models.Permission) error
-	UpdatePermission(ctx context.Context, permission models.Permission) error
+	CreatePermission(ctx context.Context, req permission.PermissionRequest) error
+	UpdatePermission(ctx context.Context, req permission.PermissionRequest, id uint) error
 	DeletePermission(ctx context.Context, id uint) error
 }
 
@@ -49,20 +49,33 @@ func (p *permissionUsecase) GetPermissionsByIDs(ctx context.Context, ids []uint)
 }
 
 // CreatePermission implements PermissionUsecaseInterface.
-func (p *permissionUsecase) CreatePermission(ctx context.Context, permission models.Permission) error {
-	permission.Slug = conv.GenerateSlug(permission.Name, true)
-	return p.permissionRepo.CreatePermission(ctx, permission)
+func (p *permissionUsecase) CreatePermission(ctx context.Context, req permission.PermissionRequest) error {
+	reqModel := models.Permission{
+		Name:        req.Name,
+		Module:      req.Module,
+		Description: req.Description,
+	}
+
+	reqModel.Slug = conv.GenerateSlug(req.Name, true)
+	return p.permissionRepo.CreatePermission(ctx, reqModel)
 }
 
 // UpdatePermission implements PermissionUsecaseInterface.
-func (p *permissionUsecase) UpdatePermission(ctx context.Context, permission models.Permission) error {
-	if permission.Name != "" {
-		permission.Slug = conv.GenerateSlug(permission.Name, true)
+func (p *permissionUsecase) UpdatePermission(ctx context.Context, req permission.PermissionRequest, id uint) error {
+	reqModel := models.Permission{
+		ID:          id,
+		Name:        req.Name,
+		Module:      req.Module,
+		Description: req.Description,
 	}
 
-	err := p.permissionRepo.UpdatePermission(ctx, permission)
+	if req.Name != "" {
+		reqModel.Slug = conv.GenerateSlug(req.Name, true)
+	}
+
+	err := p.permissionRepo.UpdatePermission(ctx, reqModel)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return errors.New(httpresponse.NotFoundMessage(p.entity, "id", permission.ID))
+		return errors.New(httpresponse.NotFoundMessage(p.entity, "id", reqModel.ID))
 	}
 	return err
 }
