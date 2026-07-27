@@ -2,6 +2,7 @@ package app
 
 import (
 	"harun1804/e-commerce/configs"
+	"harun1804/e-commerce/middlewares"
 	accessMod "harun1804/e-commerce/modules/access"
 	accessCtrl "harun1804/e-commerce/modules/access/controllers"
 	authMod "harun1804/e-commerce/modules/auth"
@@ -17,6 +18,7 @@ type Containers struct {
 	UserController       accessCtrl.UserControllerInterface
 	MenuController       accessCtrl.MenuControllerInterface
 	AuthController       authCtrl.AuthControllerInterface
+	AuthMiddleware       *middlewares.AuthMiddleware
 }
 
 func BuildContainers() *Containers {
@@ -28,11 +30,13 @@ func NewContainers(db *gorm.DB) *Containers {
 	roleController, _, permissionController, _, userController, userUsecase, menuController, _ := accessMod.BuildAccessModule(db)
 	jwt := jwtHelper.NewHelper(cfg.Jwt.Secret, cfg.Jwt.ExpiredTime)
 	authController, _ := authMod.BuildAuthModule(userUsecase, jwt)
+
 	return &Containers{
 		RoleController:       roleController,
 		PermissionController: permissionController,
 		UserController:       userController,
 		MenuController:       menuController,
 		AuthController:       authController,
+		AuthMiddleware:       middlewares.NewAuthMiddleware(jwt),
 	}
 }
