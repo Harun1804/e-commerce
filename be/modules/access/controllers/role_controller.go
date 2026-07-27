@@ -8,7 +8,6 @@ import (
 	"harun1804/e-commerce/pkg/httpresponse"
 	"harun1804/e-commerce/pkg/logger"
 	"harun1804/e-commerce/pkg/validator"
-	"strconv"
 
 	"github.com/gofiber/fiber/v3"
 )
@@ -72,15 +71,21 @@ func (r *RoleController) GetRoleByID(c fiber.Ctx) error {
 		return httpresponse.BadRequest(c, details)
 	}
 
-	id, err := conv.ParseToUint(roleID)
-	if err != nil {
+	var additionalResponse role.AdditionalResponse
+	if err := c.Bind().Query(&additionalResponse); err != nil {
 		logger.FailIfError(2, err)
 		details := httpresponse.ErrorDetail(err)
 		return httpresponse.BadRequest(c, details)
 	}
 
-	needDetailPermission, _ := strconv.ParseBool(c.Query("needDetailPermission", "false"))
-	roleModel, err := r.roleUsecase.GetRoleByID(ctx, id, needDetailPermission)
+	id, err := conv.ParseToUint(roleID)
+	if err != nil {
+		logger.FailIfError(3, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	roleModel, err := r.roleUsecase.GetRoleByID(ctx, id, additionalResponse)
 	if err != nil {
 		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)

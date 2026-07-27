@@ -12,8 +12,8 @@ import (
 
 type RoleRepositoryInterface interface {
 	GetAllRoles(ctx context.Context, filter role.RoleFilterSearch) ([]models.Role, int64, error)
-	GetRoleByID(ctx context.Context, id uint, needDetailPermission bool) (*models.Role, error)
-	GetRolesByIDs(ctx context.Context, ids []uint, needDetailPermission bool) ([]models.Role, error)
+	GetRoleByID(ctx context.Context, id uint, additional role.AdditionalResponse) (*models.Role, error)
+	GetRolesByIDs(ctx context.Context, ids []uint, additional role.AdditionalResponse) ([]models.Role, error)
 	CreateRole(ctx context.Context, role *models.Role) error
 	UpdateRole(ctx context.Context, role models.Role) error
 	DeleteRole(ctx context.Context, id uint) error
@@ -40,8 +40,8 @@ func (r *RoleRepository) GetAllRoles(ctx context.Context, filter role.RoleFilter
 
 	if !filter.NeedFullData {
 		query = query.
-		Limit(filter.Limit).
-		Offset(filter.Offset())
+			Limit(filter.Limit).
+			Offset(filter.Offset())
 	}
 
 	var totalRecords int64
@@ -63,15 +63,21 @@ func (r *RoleRepository) GetAllRoles(ctx context.Context, filter role.RoleFilter
 }
 
 // GetRoleByID implements [RoleRepositoryInterface].
-func (r *RoleRepository) GetRoleByID(ctx context.Context, id uint, needDetailPermission bool) (*models.Role, error) {
+func (r *RoleRepository) GetRoleByID(ctx context.Context, id uint, additional role.AdditionalResponse) (*models.Role, error) {
 	roleModel := &models.Role{}
 	query := r.db.WithContext(ctx).
 		Select(roleAttrFields).
 		Model(&models.Role{})
 
-	if needDetailPermission {
+	if additional.NeedDetailPermission {
 		query = query.Preload("Permissions", func(db *gorm.DB) *gorm.DB {
 			return db.Select(permissionAttrFields)
+		})
+	}
+
+	if additional.NeedDetailMenu {
+		query = query.Preload("Menus", func(db *gorm.DB) *gorm.DB {
+			return db.Select(menuAttrFields)
 		})
 	}
 
@@ -84,7 +90,7 @@ func (r *RoleRepository) GetRoleByID(ctx context.Context, id uint, needDetailPer
 }
 
 // GetRolesByIDs implements [RoleRepositoryInterface].
-func (r *RoleRepository) GetRolesByIDs(ctx context.Context, ids []uint, needDetailPermission bool) ([]models.Role, error) {
+func (r *RoleRepository) GetRolesByIDs(ctx context.Context, ids []uint, additional role.AdditionalResponse) ([]models.Role, error) {
 	roles := []models.Role{}
 	if len(ids) == 0 {
 		return roles, nil
@@ -98,13 +104,25 @@ func (r *RoleRepository) GetRolesByIDs(ctx context.Context, ids []uint, needDeta
 		return nil, err
 	}
 
-	if needDetailPermission {
+	if additional.NeedDetailPermission {
 		for i := range roles {
 			if err := r.db.WithContext(ctx).
 				Model(&roles[i]).
 				Association("Permissions").
 				Find(&roles[i].Permissions); err != nil {
 				logger.FailIfError(2, err)
+				return nil, err
+			}
+		}
+	}
+
+	if additional.NeedDetailMenu {
+		for i := range roles {
+			if err := r.db.WithContext(ctx).
+				Model(&roles[i]).
+				Association("Menus").
+				Find(&roles[i].Menus); err != nil {
+				logger.FailIfError(3, err)
 				return nil, err
 			}
 		}

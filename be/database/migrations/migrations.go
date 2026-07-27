@@ -16,6 +16,7 @@ func RunMigrations() {
 		&accessModel.Menu{},
 		&pivot.RolePermission{},
 		&pivot.RoleUser{},
+		&pivot.MenuRole{},
 	)
 
 	if err != nil {

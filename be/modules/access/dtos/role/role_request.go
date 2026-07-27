@@ -19,10 +19,15 @@ type RoleRequest struct {
 	Name          string `json:"name" validate:"required"`
 	Description   string `json:"description" validate:"omitempty,max=255"`
 	PermissionIds []uint `json:"permissionIds" validate:"required,min=1,dive,required"`
+	MenuIds       []uint `json:"menuIds" validate:"required,min=1,dive,required"`
 }
 
 type RolePermissionRequest struct {
 	PermissionIds []uint `json:"permissionIds" validate:"required,min=1,dive,required"`
+}
+
+type MenuRoleRequest struct {
+	MenuIds []uint `json:"menuIds" validate:"required,min=1,dive,required"`
 }
 
 var roleAllowedSort = map[string]bool{

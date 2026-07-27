@@ -3,6 +3,7 @@ package usecases
 import (
 	"context"
 	"errors"
+	"harun1804/e-commerce/modules/access/dtos/role"
 	"harun1804/e-commerce/modules/access/dtos/user"
 	"harun1804/e-commerce/modules/access/models"
 	"harun1804/e-commerce/modules/access/repositories"
@@ -193,7 +194,11 @@ func (u *UserUsecase) validateUserRoles(ctx context.Context, userID uint, roleID
 	}
 
 	uniqueRoleIDs := conv.UniqueValues(roleIDs)
-	roles, err := u.roleUsecase.GetRolesByIDs(ctx, uniqueRoleIDs, false)
+	additionInfo := role.AdditionalResponse{
+		NeedDetailPermission: false,
+		NeedDetailMenu: false,
+	}
+	roles, err := u.roleUsecase.GetRolesByIDs(ctx, uniqueRoleIDs, additionInfo)
 	if err != nil {
 		return err
 	}
