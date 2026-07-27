@@ -73,6 +73,7 @@ func (m *MenuController) GetMenuTree(c fiber.Ctx) error {
 	}
 
 	filter := menu.NewMenuFilter(searchReq)
+	filter.NeedFullData = true
 
 	MenuResponses, err := m.menuUsecase.GetMenuTree(ctx, filter)
 	if err != nil {

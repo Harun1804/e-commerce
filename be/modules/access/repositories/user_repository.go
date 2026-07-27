@@ -38,6 +38,12 @@ func (u *UserRepository) GetAllUsers(ctx context.Context, filter user.UserFilter
 		query = query.Where("username ILIKE ?", search)
 	}
 
+	if filter.NeedFullData {
+		query = query.
+		Limit(filter.Limit).
+		Offset(filter.Offset())
+	}
+
 	var totalRecords int64
 	if err := query.Count(&totalRecords).Error; err != nil {
 		logger.FailIfError(1, err)
@@ -48,8 +54,6 @@ func (u *UserRepository) GetAllUsers(ctx context.Context, filter user.UserFilter
 	if err := query.
 		Select(userAttrFields).
 		Order(filter.Order()).
-		Limit(filter.Limit).
-		Offset(filter.Offset()).
 		Find(&modelUsers).Error; err != nil {
 		logger.FailIfError(2, err)
 		return nil, 0, err

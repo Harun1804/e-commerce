@@ -38,6 +38,12 @@ func (m *MenuRepository) GetAllMenus(ctx context.Context, filter menu.MenuFilter
 		query = query.Where("name ILIKE ?", search)
 	}
 
+	if filter.NeedFullData {
+		query = query.
+		Limit(filter.Limit).
+		Offset(filter.Offset())
+	}
+
 	var totalRecords int64
 	if err := query.Count(&totalRecords).Error; err != nil {
 		logger.FailIfError(1, err)
@@ -48,8 +54,6 @@ func (m *MenuRepository) GetAllMenus(ctx context.Context, filter menu.MenuFilter
 	if err := query.
 		Select(menuAttrFields).
 		Order(filter.Order()).
-		Limit(filter.Limit).
-		Offset(filter.Offset()).
 		Find(&modelMenu).Error; err != nil {
 		logger.FailIfError(2, err)
 		return nil, 0, err

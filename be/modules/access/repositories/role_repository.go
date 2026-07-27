@@ -38,6 +38,12 @@ func (r *RoleRepository) GetAllRoles(ctx context.Context, filter role.RoleFilter
 		query = query.Where("name ILIKE ?", search)
 	}
 
+	if filter.NeedFullData {
+		query = query.
+		Limit(filter.Limit).
+		Offset(filter.Offset())
+	}
+
 	var totalRecords int64
 	if err := query.Count(&totalRecords).Error; err != nil {
 		logger.FailIfError(1, err)
@@ -48,8 +54,6 @@ func (r *RoleRepository) GetAllRoles(ctx context.Context, filter role.RoleFilter
 	if err := query.
 		Select(roleAttrFields).
 		Order(filter.Order()).
-		Limit(filter.Limit).
-		Offset(filter.Offset()).
 		Find(&modelRoles).Error; err != nil {
 		logger.FailIfError(2, err)
 		return nil, 0, err
