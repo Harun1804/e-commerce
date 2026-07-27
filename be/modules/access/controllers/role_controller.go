@@ -3,7 +3,6 @@ package controllers
 import (
 	"errors"
 	"harun1804/e-commerce/modules/access/dtos/role"
-	"harun1804/e-commerce/modules/access/models"
 	"harun1804/e-commerce/modules/access/usecases"
 	"harun1804/e-commerce/pkg/conv"
 	"harun1804/e-commerce/pkg/httpresponse"
@@ -103,12 +102,7 @@ func (r *RoleController) CreateRole(c fiber.Ctx) error {
 		return httpresponse.ValidationError(c, details)
 	}
 
-	reqModel := models.Role{
-		Name:        req.Name,
-		Description: req.Description,
-	}
-
-	if err := r.roleUsecase.CreateRole(ctx, reqModel, req.PermissionIds); err != nil {
+	if err := r.roleUsecase.CreateRole(ctx, req); err != nil {
 		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
@@ -142,13 +136,7 @@ func (r *RoleController) UpdateRole(c fiber.Ctx) error {
 		return httpresponse.ValidationError(c, details)
 	}
 
-	reqModel := models.Role{
-		ID:          id,
-		Name:        req.Name,
-		Description: req.Description,
-	}
-
-	if err := r.roleUsecase.UpdateRole(ctx, reqModel, req.PermissionIds); err != nil {
+	if err := r.roleUsecase.UpdateRole(ctx, req, id); err != nil {
 		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
