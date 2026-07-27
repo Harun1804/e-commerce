@@ -16,6 +16,7 @@ func SetupRoutes(app *fiber.App, container *Containers) {
 
 	// Guarded Api
 	guarded := api.Group("/", container.AuthMiddleware.Handle)
+
 	// Access module routes
 	access := guarded.Group("/access")
 	accessRoutes.RoleRoutes(access, container.RoleController)
