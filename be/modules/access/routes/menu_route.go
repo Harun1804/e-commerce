@@ -10,6 +10,7 @@ func MenuRoutes(router fiber.Router, menuController controllers.MenuControllerIn
 	menuRoutes := router.Group("/menus")
 
 	menuRoutes.Get("/", menuController.GetAllMenus)
+	menuRoutes.Get("/tree", menuController.GetMenuTree)
 	menuRoutes.Get("/:id", menuController.GetMenuByID)
 	menuRoutes.Post("/", menuController.CreateMenu)
 	menuRoutes.Put("/:id", menuController.UpdateMenu)

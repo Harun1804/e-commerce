@@ -7,6 +7,7 @@ import (
 	"harun1804/e-commerce/modules/access/models"
 	"harun1804/e-commerce/modules/access/repositories"
 	"harun1804/e-commerce/pkg/conv"
+	"harun1804/e-commerce/pkg/hierarchy"
 	"harun1804/e-commerce/pkg/httpresponse"
 
 	"gorm.io/gorm"
@@ -14,6 +15,7 @@ import (
 
 type MenuUsecaseInterface interface {
 	GetAllMenus(ctx context.Context, filter menu.MenuFilterSearch) ([]models.Menu, int64, error)
+	GetMenuTree(ctx context.Context, filter menu.MenuFilterSearch) ([]menu.MenuTreeResponse, error)
 	GetMenuByID(ctx context.Context, menuID uint) (*models.Menu, error)
 	GetMenusByIDs(ctx context.Context, ids []uint) ([]models.Menu, error)
 	CreateMenu(ctx context.Context, menuReq menu.MenuRequest) error
@@ -38,6 +40,32 @@ func NewMenuUsecase(
 // GetAllMenus implements [MenuUsecaseInterface].
 func (m *MenuUsecase) GetAllMenus(ctx context.Context, filter menu.MenuFilterSearch) ([]models.Menu, int64, error) {
 	return m.menuRepo.GetAllMenus(ctx, filter)
+}
+
+// GetMenuTree implements [MenuUsecaseInterface].
+func (m *MenuUsecase) GetMenuTree(ctx context.Context, filter menu.MenuFilterSearch) ([]menu.MenuTreeResponse, error) {
+	menus, _, err := m.menuRepo.GetAllMenus(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+
+	menuResponses := make([]menu.MenuTreeResponse, 0, len(menus))
+	for _, menuModel := range menus {
+		menuResponses = append(menuResponses, menu.NewMenuTreeResponse(menuModel))
+	}
+
+	return hierarchy.BuildTree(
+		menuResponses,
+		func(item menu.MenuTreeResponse) uint {
+			return item.Id
+		},
+		func(item menu.MenuTreeResponse) *uint {
+			return item.ParentId
+		},
+		func(item *menu.MenuTreeResponse, children []menu.MenuTreeResponse) {
+			item.Childs = children
+		},
+	), nil
 }
 
 // GetMenuByID implements [MenuUsecaseInterface].

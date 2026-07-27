@@ -14,6 +14,7 @@ import (
 
 type MenuControllerInterface interface {
 	GetAllMenus(c fiber.Ctx) error
+	GetMenuTree(c fiber.Ctx) error
 	GetMenuByID(c fiber.Ctx) error
 	CreateMenu(c fiber.Ctx) error
 	UpdateMenu(c fiber.Ctx) error
@@ -58,6 +59,28 @@ func (m *MenuController) GetAllMenus(c fiber.Ctx) error {
 	}
 
 	return httpresponse.SuccessWithPagination(c, httpresponse.FetchMessage(m.entity, true), MenuResponses, searchReq.Page, searchReq.Limit, totalData)
+}
+
+// GetMenuTree implements [MenuControllerInterface].
+func (m *MenuController) GetMenuTree(c fiber.Ctx) error {
+	ctx := c.RequestCtx()
+	var searchReq menu.MenuSearchRequest
+
+	if err := c.Bind().Query(&searchReq); err != nil {
+		logger.FailIfError(1, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	filter := menu.NewMenuFilter(searchReq)
+
+	MenuResponses, err := m.menuUsecase.GetMenuTree(ctx, filter)
+	if err != nil {
+		logger.FailIfError(2, err)
+		return httpresponse.Error(c, err)
+	}
+
+	return httpresponse.Success(c, httpresponse.FetchMessage(m.entity, true), MenuResponses)
 }
 
 // GetMenuByID implements [MenuControllerInterface].
