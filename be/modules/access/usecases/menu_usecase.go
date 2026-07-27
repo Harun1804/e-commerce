@@ -16,8 +16,8 @@ type MenuUsecaseInterface interface {
 	GetAllMenus(ctx context.Context, filter menu.MenuFilterSearch) ([]models.Menu, int64, error)
 	GetMenuByID(ctx context.Context, menuID uint) (*models.Menu, error)
 	GetMenusByIDs(ctx context.Context, ids []uint) ([]models.Menu, error)
-	CreateMenu(ctx context.Context, menu models.Menu) error
-	UpdateMenu(ctx context.Context, menu models.Menu) error
+	CreateMenu(ctx context.Context, menuReq menu.MenuRequest) error
+	UpdateMenu(ctx context.Context, menuReq menu.MenuRequest, id uint) error
 	DeleteMenu(ctx context.Context, menuID uint) error
 }
 
@@ -55,14 +55,25 @@ func (m *MenuUsecase) GetMenusByIDs(ctx context.Context, ids []uint) ([]models.M
 }
 
 // CreateMenu implements [MenuUsecaseInterface].
-func (m *MenuUsecase) CreateMenu(ctx context.Context, menu models.Menu) error {
-	if menu.ParentId != nil {
-		_, err := m.GetMenuByID(ctx, *menu.ParentId)
-		return err
+func (m *MenuUsecase) CreateMenu(ctx context.Context, menuReq menu.MenuRequest) error {
+	reqModel := models.Menu{
+		Name:        menuReq.Name,
+		Description: menuReq.Description,
+		Icon:        menuReq.Icon,
+		Path:        menuReq.Path,
+		MenuOrder:   menuReq.MenuOrder,
 	}
 
-	menu.Slug = conv.GenerateSlug(menu.Name, true)
-	if err := m.menuRepo.CreateMenu(ctx, menu); err != nil {
+	if menuReq.ParentId != nil {
+		menu, err := m.GetMenuByID(ctx, *menuReq.ParentId)
+		if err != nil {
+			return err
+		}
+		reqModel.ParentId = &menu.ID
+	}
+
+	reqModel.Slug = conv.GenerateSlug(menuReq.Name, true)
+	if err := m.menuRepo.CreateMenu(ctx, reqModel); err != nil {
 		return err
 	}
 
@@ -70,19 +81,31 @@ func (m *MenuUsecase) CreateMenu(ctx context.Context, menu models.Menu) error {
 }
 
 // UpdateMenu implements [MenuUsecaseInterface].
-func (m *MenuUsecase) UpdateMenu(ctx context.Context, menu models.Menu) error {
-	if menu.ParentId != nil {
-		_, err := m.GetMenuByID(ctx, *menu.ParentId)
-		return err
+func (m *MenuUsecase) UpdateMenu(ctx context.Context, menuReq menu.MenuRequest, id uint) error {
+	reqModel := models.Menu{
+		ID:          id,
+		Name:        menuReq.Name,
+		Description: menuReq.Description,
+		Icon:        menuReq.Icon,
+		Path:        menuReq.Path,
+		MenuOrder:   menuReq.MenuOrder,
 	}
 
-	if menu.Name != "" {
-		menu.Slug = conv.GenerateSlug(menu.Name, true)
+	if menuReq.ParentId != nil {
+		menu, err := m.GetMenuByID(ctx, *menuReq.ParentId)
+		if err != nil {
+			return err
+		}
+		reqModel.ParentId = &menu.ID
 	}
 
-	err := m.menuRepo.UpdateMenu(ctx, menu)
+	if menuReq.Name != "" {
+		reqModel.Slug = conv.GenerateSlug(menuReq.Name, true)
+	}
+
+	err := m.menuRepo.UpdateMenu(ctx, reqModel)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return errors.New(httpresponse.NotFoundMessage(m.entity, "id", menu.ID))
+		return errors.New(httpresponse.NotFoundMessage(m.entity, "id", reqModel.ID))
 	}
 
 	if err != nil {

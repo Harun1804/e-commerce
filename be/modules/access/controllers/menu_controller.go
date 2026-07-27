@@ -3,7 +3,6 @@ package controllers
 import (
 	"errors"
 	"harun1804/e-commerce/modules/access/dtos/menu"
-	"harun1804/e-commerce/modules/access/models"
 	"harun1804/e-commerce/modules/access/usecases"
 	"harun1804/e-commerce/pkg/conv"
 	"harun1804/e-commerce/pkg/httpresponse"
@@ -101,19 +100,7 @@ func (m *MenuController) CreateMenu(c fiber.Ctx) error {
 		return httpresponse.ValidationError(c, details)
 	}
 
-	reqModel := models.Menu{
-		Name:        req.Name,
-		Description: req.Description,
-		Icon:        req.Icon,
-		Path:        req.Path,
-		MenuOrder:   req.MenuOrder,
-	}
-
-	if req.ParentId != nil {
-		reqModel.ParentId = req.ParentId
-	}
-
-	if err := m.menuUsecase.CreateMenu(ctx, reqModel); err != nil {
+	if err := m.menuUsecase.CreateMenu(ctx, req); err != nil {
 		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
@@ -147,17 +134,7 @@ func (m *MenuController) UpdateMenu(c fiber.Ctx) error {
 		return httpresponse.ValidationError(c, details)
 	}
 
-	reqModel := models.Menu{
-		ID:          id,
-		Name:        req.Name,
-		Description: req.Description,
-		Icon:        req.Icon,
-		Path:        req.Path,
-		MenuOrder:   req.MenuOrder,
-		ParentId:    req.ParentId,
-	}
-
-	if err := m.menuUsecase.UpdateMenu(ctx, reqModel); err != nil {
+	if err := m.menuUsecase.UpdateMenu(ctx, req, id); err != nil {
 		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
