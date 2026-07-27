@@ -18,8 +18,8 @@ type UserUsecaseInterface interface {
 	GetAllUsers(ctx context.Context, filter user.UserFilterSearch) ([]models.User, int64, error)
 	GetUserByID(ctx context.Context, id uint) (*models.User, error)
 	GetUserByUsername(ctx context.Context, username string) (*models.User, error)
-	CreateUser(ctx context.Context, user models.User, roleIDs []uint) error
-	UpdateUser(ctx context.Context, user models.User, roleIDs []uint) error
+	CreateUser(ctx context.Context, req user.CreateUserRequest) error
+	UpdateUser(ctx context.Context, req user.UpdateUserRequest, id uint) error
 	DeleteUser(ctx context.Context, id uint) error
 	AttachRoleToUser(ctx context.Context, userID uint, roleIDs []uint) error
 	DetachRoleFromUser(ctx context.Context, userID uint, roleIDs []uint) error
@@ -72,49 +72,63 @@ func (u *UserUsecase) GetUserByUsername(ctx context.Context, username string) (*
 }
 
 // CreateUser implements [UserUsecaseInterface].
-func (u *UserUsecase) CreateUser(ctx context.Context, user models.User, roleIDs []uint) error {
-	hashedPassword, err := hash.GenerateHashPassword(user.Password)
+func (u *UserUsecase) CreateUser(ctx context.Context, req user.CreateUserRequest) error {
+	reqModel := models.User{
+		Username: req.Username,
+		Password: req.Password,
+	}
+
+	hashedPassword, err := hash.GenerateHashPassword(reqModel.Password)
 	if err != nil {
 		logger.FailIfError(1, err)
 		return err
 	}
-	user.Password = hashedPassword
+	reqModel.Password = hashedPassword
 
-	if err := u.userRepo.CreateUser(ctx, user); err != nil {
+	if err := u.userRepo.CreateUser(ctx, reqModel); err != nil {
 		return err
 	}
 
-	if len(roleIDs) > 0 {
-		user, err := u.userRepo.GetUserByUsername(ctx, user.Username)
+	if len(req.RoleIds) > 0 {
+		user, err := u.userRepo.GetUserByUsername(ctx, reqModel.Username)
 		if err != nil {
 			logger.FailIfError(2, err)
 			return err
 		}
-		return u.AttachRoleToUser(ctx, user.ID, roleIDs)
+		return u.AttachRoleToUser(ctx, user.ID, req.RoleIds)
 	}
 
 	return nil
 }
 
 // UpdateUser implements [UserUsecaseInterface].
-func (u *UserUsecase) UpdateUser(ctx context.Context, user models.User, roleIDs []uint) error {
-	if user.Password != "" {
-		hashedPassword, err := hash.GenerateHashPassword(user.Password)
+func (u *UserUsecase) UpdateUser(ctx context.Context, req user.UpdateUserRequest, id uint) error {
+	reqModel := models.User{
+		ID:       id,
+		Username: req.Username,
+	}
+
+	if req.Password != "" {
+		reqModel.Password = req.Password
+	}
+
+	if req.Password != "" {
+		hashedPassword, err := hash.GenerateHashPassword(req.Password)
 		if err != nil {
 			logger.FailIfError(1, err)
 			return err
 		}
-		user.Password = hashedPassword
+		reqModel.Password = hashedPassword
 	}
 
-	err := u.userRepo.UpdateUser(ctx, user)
+	err := u.userRepo.UpdateUser(ctx, reqModel)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		logger.FailIfError(2, err)
-		return errors.New(httpresponse.NotFoundMessage(u.entity, "id", user.ID))
+		return errors.New(httpresponse.NotFoundMessage(u.entity, "id", reqModel.ID))
 	}
 
-	if len(roleIDs) > 0 {
-		if err := u.SyncUserRoles(ctx, user.ID, roleIDs); err != nil {
+	if len(req.RoleIds) > 0 {
+		if err := u.SyncUserRoles(ctx, reqModel.ID, req.RoleIds); err != nil {
 			return err
 		}
 	}

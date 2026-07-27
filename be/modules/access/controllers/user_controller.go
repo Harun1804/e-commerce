@@ -3,7 +3,6 @@ package controllers
 import (
 	"errors"
 	"harun1804/e-commerce/modules/access/dtos/user"
-	"harun1804/e-commerce/modules/access/models"
 	"harun1804/e-commerce/modules/access/usecases"
 	"harun1804/e-commerce/pkg/conv"
 	"harun1804/e-commerce/pkg/httpresponse"
@@ -97,12 +96,7 @@ func (u *UserController) CreateUser(c fiber.Ctx) error {
 		return httpresponse.ValidationError(c, details)
 	}
 
-	reqModel := models.User{
-		Username: req.Username,
-		Password: req.Password,
-	}
-
-	if err := u.userUsecase.CreateUser(ctx, reqModel, req.RoleIds); err != nil {
+	if err := u.userUsecase.CreateUser(ctx, req); err != nil {
 		logger.FailIfError(3, err)
 		return httpresponse.Error(c, err)
 	}
@@ -134,16 +128,7 @@ func (u *UserController) UpdateUser(c fiber.Ctx) error {
 		return httpresponse.ValidationError(c, details)
 	}
 
-	reqModel := models.User{
-		ID:       id,
-		Username: req.Username,
-	}
-
-	if req.Password != "" {
-		reqModel.Password = req.Password
-	}
-
-	if err := u.userUsecase.UpdateUser(ctx, reqModel, req.RoleIds); err != nil {
+	if err := u.userUsecase.UpdateUser(ctx, req, id); err != nil {
 		logger.FailIfError(4, err)
 		return httpresponse.Error(c, err)
 	}
