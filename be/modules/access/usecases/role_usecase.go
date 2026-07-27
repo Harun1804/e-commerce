@@ -70,7 +70,7 @@ func (r *roleUsecase) CreateRole(ctx context.Context, req role.RoleRequest) erro
 		Description: req.Description,
 	}
 
-	if err := r.roleRepo.CreateRole(ctx, reqModel); err != nil {
+	if err := r.roleRepo.CreateRole(ctx, &reqModel); err != nil {
 		return err
 	}
 

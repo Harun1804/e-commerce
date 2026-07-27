@@ -14,7 +14,7 @@ type RoleRepositoryInterface interface {
 	GetAllRoles(ctx context.Context, filter role.RoleFilterSearch) ([]models.Role, int64, error)
 	GetRoleByID(ctx context.Context, id uint, needDetailPermission bool) (*models.Role, error)
 	GetRolesByIDs(ctx context.Context, ids []uint, needDetailPermission bool) ([]models.Role, error)
-	CreateRole(ctx context.Context, role models.Role) error
+	CreateRole(ctx context.Context, role *models.Role) error
 	UpdateRole(ctx context.Context, role models.Role) error
 	DeleteRole(ctx context.Context, id uint) error
 }
@@ -110,13 +110,8 @@ func (r *RoleRepository) GetRolesByIDs(ctx context.Context, ids []uint, needDeta
 }
 
 // CreateRole implements [RoleRepositoryInterface].
-func (r *RoleRepository) CreateRole(ctx context.Context, role models.Role) error {
-	if err := r.db.WithContext(ctx).Create(&role).Error; err != nil {
-		logger.FailIfError(1, err)
-		return err
-	}
-
-	return nil
+func (r *RoleRepository) CreateRole(ctx context.Context, role *models.Role) error {
+	return r.db.WithContext(ctx).Create(role).Error
 }
 
 // UpdateRole implements [RoleRepositoryInterface].
