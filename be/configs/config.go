@@ -9,6 +9,7 @@ import (
 type Config struct {
 	App      AppConfig `json:"app"`
 	Database Database  `json:"database"`
+	Jwt      Jwt       `json:"jwt"`
 }
 
 type AppConfig struct {
@@ -29,6 +30,11 @@ type Database struct {
 	DBMaxIdleConns int      `json:"db_max_idle_conns"`
 }
 
+type Jwt struct {
+	Secret      string `json:"secret"`
+	ExpiredTime int    `json:"expiredTime"`
+}
+
 func NewConfig() *Config {
 	return &Config{
 		App: AppConfig{
@@ -46,6 +52,10 @@ func NewConfig() *Config {
 			SlaveHosts:     splitCSV(viper.GetString("DB_SLAVE_HOSTS")),
 			DBMaxOpenConns: viper.GetInt("DB_MAX_OPEN_CONN"),
 			DBMaxIdleConns: viper.GetInt("DB_MAX_IDLE_CONN"),
+		},
+		Jwt: Jwt{
+			Secret: viper.GetString("JWT_SECRET"),
+			ExpiredTime: viper.GetInt("JWT_EXPIRED_TIME"),
 		},
 	}
 }
