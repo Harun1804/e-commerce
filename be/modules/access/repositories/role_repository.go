@@ -38,7 +38,7 @@ func (r *RoleRepository) GetAllRoles(ctx context.Context, filter role.RoleFilter
 		query = query.Where("name ILIKE ?", search)
 	}
 
-	if filter.NeedFullData {
+	if !filter.NeedFullData {
 		query = query.
 		Limit(filter.Limit).
 		Offset(filter.Offset())

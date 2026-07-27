@@ -7,12 +7,12 @@ type UserFilterSearch struct {
 }
 
 type UserSearchRequest struct {
-	Search       string `json:"search" validate:"omitempty"`
-	Page         int    `json:"page" validate:"omitempty,min=1"`
-	Limit        int    `json:"limit" validate:"omitempty"`
-	SortBy       string `json:"sortBy" validate:"omitempty,oneof=id username created_at updated_at"`
-	SortOrder    string `json:"sortOrder" validate:"omitempty,oneof=asc desc"`
-	NeedFullData bool   `json:"needFullData" validate:"omitempty"`
+	Search       string `json:"search" query:"search" validate:"omitempty"`
+	Page         int    `json:"page" query:"page" validate:"omitempty,min=1"`
+	Limit        int    `json:"limit" query:"limit" validate:"omitempty"`
+	SortBy       string `json:"sortBy" query:"sortBy" validate:"omitempty,oneof=id username created_at updated_at"`
+	SortOrder    string `json:"sortOrder" query:"sortOrder" validate:"omitempty,oneof=asc desc"`
+	NeedFullData bool   `json:"needFullData" query:"needFullData" validate:"omitempty"`
 }
 
 type CreateUserRequest struct {
@@ -41,11 +41,12 @@ var userAllowedSort = map[string]bool{
 func NewUserFilter(req UserSearchRequest) UserFilterSearch {
 	filter := UserFilterSearch{
 		BaseFilter: query.BaseFilter{
-			Page:      req.Page,
-			Limit:     req.Limit,
-			SortBy:    req.SortBy,
-			SortOrder: req.SortOrder,
-			Search:    req.Search,
+			Page:         req.Page,
+			Limit:        req.Limit,
+			SortBy:       req.SortBy,
+			SortOrder:    req.SortOrder,
+			Search:       req.Search,
+			NeedFullData: req.NeedFullData,
 		},
 	}
 

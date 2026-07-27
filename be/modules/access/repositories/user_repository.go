@@ -38,7 +38,7 @@ func (u *UserRepository) GetAllUsers(ctx context.Context, filter user.UserFilter
 		query = query.Where("username ILIKE ?", search)
 	}
 
-	if filter.NeedFullData {
+	if !filter.NeedFullData {
 		query = query.
 		Limit(filter.Limit).
 		Offset(filter.Offset())
