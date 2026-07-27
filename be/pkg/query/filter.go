@@ -3,11 +3,12 @@ package query
 import "strings"
 
 type BaseFilter struct {
-	Page      int
-	Limit     int
-	SortBy    string
-	SortOrder string
-	Search    string
+	Page         int
+	Limit        int
+	SortBy       string
+	SortOrder    string
+	Search       string
+	NeedFullData bool
 }
 
 func (f *BaseFilter) Normalize(defaultSort string, allowedSort map[string]bool) {

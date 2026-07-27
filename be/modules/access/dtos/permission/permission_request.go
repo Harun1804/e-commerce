@@ -7,11 +7,12 @@ type PermissionFilterSearch struct {
 }
 
 type PermissionSearchRequest struct {
-	Search    string `json:"search" validate:"omitempty"`
-	Page      int    `json:"page" validate:"omitempty,min=1"`
-	Limit     int    `json:"limit" validate:"omitempty"`
-	SortBy    string `json:"sortBy" validate:"omitempty,oneof=id name description created_at updated_at"`
-	SortOrder string `json:"sortOrder" validate:"omitempty,oneof=asc desc"`
+	Search       string `json:"search" validate:"omitempty"`
+	Page         int    `json:"page" validate:"omitempty,min=1"`
+	Limit        int    `json:"limit" validate:"omitempty"`
+	SortBy       string `json:"sortBy" validate:"omitempty,oneof=id name description created_at updated_at"`
+	SortOrder    string `json:"sortOrder" validate:"omitempty,oneof=asc desc"`
+	NeedFullData bool   `json:"needFullData" validate:"omitempty"`
 }
 
 type PermissionRequest struct {

@@ -8,16 +8,17 @@ type MenuFilterSearch struct {
 }
 
 type MenuSearchRequest struct {
-	Search    string `json:"search" validate:"omitempty"`
-	Page      int    `json:"page" validate:"omitempty,min=1"`
-	Limit     int    `json:"limit" validate:"omitempty"`
-	SortBy    string `json:"sortBy" validate:"omitempty,oneof=id name description created_at updated_at"`
-	SortOrder string `json:"sortOrder" validate:"omitempty,oneof=asc desc"`
-	ParentId  uint   `json:"parentId" validate:"omitempty"`
+	Search       string `json:"search" validate:"omitempty"`
+	Page         int    `json:"page" validate:"omitempty,min=1"`
+	Limit        int    `json:"limit" validate:"omitempty"`
+	SortBy       string `json:"sortBy" validate:"omitempty,oneof=id name description created_at updated_at"`
+	SortOrder    string `json:"sortOrder" validate:"omitempty,oneof=asc desc"`
+	NeedFullData bool   `json:"needFullData" validate:"omitempty"`
+	ParentId     uint   `json:"parentId" validate:"omitempty"`
 }
 
 type MenuRequest struct {
-	ParentId    *uint   `json:"parentId" validate:"omitempty"`
+	ParentId    *uint  `json:"parentId" validate:"omitempty"`
 	Name        string `json:"name" validate:"required"`
 	Description string `json:"description" validate:"omitempty,max=255"`
 	Icon        string `json:"icon" validate:"omitempty"`
