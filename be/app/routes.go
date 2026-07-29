@@ -19,8 +19,8 @@ func SetupRoutes(app *fiber.App, container *Containers) {
 
 	// Access module routes
 	access := guarded.Group("/access")
-	accessRoutes.RoleRoutes(access, container.RoleController)
-	accessRoutes.PermissionRoutes(access, container.PermissionController)
-	accessRoutes.UserRoutes(access, container.UserController)
-	accessRoutes.MenuRoutes(access, container.MenuController)
+	accessRoutes.RoleRoutes(access, container.RoleController, container.AuthMiddleware)
+	accessRoutes.PermissionRoutes(access, container.PermissionController, container.AuthMiddleware)
+	accessRoutes.UserRoutes(access, container.UserController, container.AuthMiddleware)
+	accessRoutes.MenuRoutes(access, container.MenuController, container.AuthMiddleware)
 }

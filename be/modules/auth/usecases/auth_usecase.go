@@ -62,16 +62,21 @@ func (a *AuthUsecase) Login(ctx context.Context, req auth.LoginRequest) (*auth.L
 	}
 
 	sessionID := uuid.NewString()
-
-	token, payload, err := a.jwtService.Generate(user.ID, sessionID)
+	roles, permissions, err := a.userUsecase.GetUserAccessClaims(ctx, user.ID)
 	if err != nil {
 		logger.FailIfError(2, err)
 		return nil, err
 	}
 
-	refreshToken, refreshTokenHash, err := a.refreshToken.Generate()
+	token, payload, err := a.jwtService.Generate(user.ID, sessionID, roles, permissions)
 	if err != nil {
 		logger.FailIfError(3, err)
+		return nil, err
+	}
+
+	refreshToken, refreshTokenHash, err := a.refreshToken.Generate()
+	if err != nil {
+		logger.FailIfError(4, err)
 		return nil, err
 	}
 
@@ -84,7 +89,7 @@ func (a *AuthUsecase) Login(ctx context.Context, req auth.LoginRequest) (*auth.L
 	)
 
 	if err != nil {
-		logger.FailIfError(4, err)
+		logger.FailIfError(5, err)
 		return nil, err
 	}
 
@@ -125,12 +130,20 @@ func (a *AuthUsecase) Refresh(ctx context.Context, req auth.RefreshTokenRequest)
 		return nil, ErrUnauthorize
 	}
 
+	roles, permissions, err := a.userUsecase.GetUserAccessClaims(ctx, session.UserID)
+	if err != nil {
+		logger.FailIfError(3, err)
+		return nil, err
+	}
+
 	accessToken, jwtPayload, err := a.jwtService.Generate(
 		session.UserID,
 		session.ID,
+		roles,
+		permissions,
 	)
 	if err != nil {
-		logger.FailIfError(3, err)
+		logger.FailIfError(4, err)
 		return nil, err
 	}
 
@@ -138,7 +151,7 @@ func (a *AuthUsecase) Refresh(ctx context.Context, req auth.RefreshTokenRequest)
 		refreshTokenHash,
 		err := a.refreshToken.Generate()
 	if err != nil {
-		logger.FailIfError(4, err)
+		logger.FailIfError(5, err)
 		return nil, err
 	}
 
@@ -157,7 +170,7 @@ func (a *AuthUsecase) Refresh(ctx context.Context, req auth.RefreshTokenRequest)
 		update,
 	)
 	if err != nil {
-		logger.FailIfError(5, err)
+		logger.FailIfError(6, err)
 		return nil, err
 	}
 

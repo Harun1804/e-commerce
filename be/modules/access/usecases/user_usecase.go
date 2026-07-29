@@ -11,6 +11,7 @@ import (
 	"harun1804/e-commerce/pkg/hash"
 	"harun1804/e-commerce/pkg/httpresponse"
 	"harun1804/e-commerce/pkg/logger"
+	"sort"
 
 	"gorm.io/gorm"
 )
@@ -19,6 +20,7 @@ type UserUsecaseInterface interface {
 	GetAllUsers(ctx context.Context, filter user.UserFilterSearch) ([]models.User, int64, error)
 	GetUserByID(ctx context.Context, id uint) (*models.User, error)
 	GetUserByUsername(ctx context.Context, username string) (*models.User, error)
+	GetUserAccessClaims(ctx context.Context, id uint) ([]string, []string, error)
 	CreateUser(ctx context.Context, req user.CreateUserRequest) error
 	UpdateUser(ctx context.Context, req user.UpdateUserRequest, id uint) error
 	DeleteUser(ctx context.Context, id uint) error
@@ -70,6 +72,40 @@ func (u *UserUsecase) GetUserByUsername(ctx context.Context, username string) (*
 		return nil, errors.New(httpresponse.NotFoundMessage(u.entity, "username", username))
 	}
 	return user, err
+}
+
+func (u *UserUsecase) GetUserAccessClaims(ctx context.Context, id uint) ([]string, []string, error) {
+	user, err := u.userRepo.GetUserAccessByID(ctx, id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		logger.FailIfError(1, err)
+		return nil, nil, errors.New(httpresponse.NotFoundMessage(u.entity, "id", id))
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+
+	roleSet := map[string]bool{}
+	permissionSet := map[string]bool{}
+	for _, role := range user.Roles {
+		roleSet[role.Name] = true
+		for _, permission := range role.Permissions {
+			permissionSet[permission.Slug] = true
+		}
+	}
+
+	roles := make([]string, 0, len(roleSet))
+	for roleName := range roleSet {
+		roles = append(roles, roleName)
+	}
+
+	permissions := make([]string, 0, len(permissionSet))
+	for permissionSlug := range permissionSet {
+		permissions = append(permissions, permissionSlug)
+	}
+	sort.Strings(roles)
+	sort.Strings(permissions)
+
+	return roles, permissions, nil
 }
 
 // CreateUser implements [UserUsecaseInterface].
@@ -196,7 +232,7 @@ func (u *UserUsecase) validateUserRoles(ctx context.Context, userID uint, roleID
 	uniqueRoleIDs := conv.UniqueValues(roleIDs)
 	additionInfo := role.AdditionalResponse{
 		NeedDetailPermission: false,
-		NeedDetailMenu: false,
+		NeedDetailMenu:       false,
 	}
 	roles, err := u.roleUsecase.GetRolesByIDs(ctx, uniqueRoleIDs, additionInfo)
 	if err != nil {

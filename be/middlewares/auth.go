@@ -10,10 +10,12 @@ import (
 )
 
 const (
-	AuthorizationHeader    = "Authorization"
-	BearerScheme           = "Bearer"
-	AuthenticatedUserID    = "userID"
-	AuthenticatedSessionID = "sessionID"
+	AuthorizationHeader      = "Authorization"
+	BearerScheme             = "Bearer"
+	AuthenticatedUserID      = "userID"
+	AuthenticatedSessionID   = "sessionID"
+	AuthenticatedRoles       = "roles"
+	AuthenticatedPermissions = "permissions"
 )
 
 type AuthMiddleware struct {
@@ -44,5 +46,70 @@ func (m *AuthMiddleware) Handle(c fiber.Ctx) error {
 
 	c.Locals(AuthenticatedUserID, payload.UserID)
 	c.Locals(AuthenticatedSessionID, payload.SessionID)
+	c.Locals(AuthenticatedRoles, payload.Roles)
+	c.Locals(AuthenticatedPermissions, payload.Permissions)
 	return c.Next()
+}
+
+func (m *AuthMiddleware) RequireRoles(roles ...string) fiber.Handler {
+	requiredRoles := stringSet(roles)
+	return func(c fiber.Ctx) error {
+		userRoles, ok := c.Locals(AuthenticatedRoles).([]string)
+		if !ok {
+			return httpresponse.Forbidden(c)
+		}
+
+		for _, role := range userRoles {
+			if requiredRoles[role] {
+				return c.Next()
+			}
+		}
+
+		return httpresponse.Forbidden(c)
+	}
+}
+
+func (m *AuthMiddleware) RequirePermissions(permissions ...string) fiber.Handler {
+	requiredPermissions := stringSet(permissions)
+	return func(c fiber.Ctx) error {
+		userPermissions, ok := c.Locals(AuthenticatedPermissions).([]string)
+		if !ok {
+			return httpresponse.Forbidden(c)
+		}
+
+		for _, permission := range userPermissions {
+			if requiredPermissions[permission] {
+				return c.Next()
+			}
+		}
+
+		return httpresponse.Forbidden(c)
+	}
+}
+
+func (m *AuthMiddleware) RequirePermissionPrefixes(prefixes ...string) fiber.Handler {
+	return func(c fiber.Ctx) error {
+		userPermissions, ok := c.Locals(AuthenticatedPermissions).([]string)
+		if !ok {
+			return httpresponse.Forbidden(c)
+		}
+
+		for _, permission := range userPermissions {
+			for _, prefix := range prefixes {
+				if strings.HasPrefix(permission, prefix) {
+					return c.Next()
+				}
+			}
+		}
+
+		return httpresponse.Forbidden(c)
+	}
+}
+
+func stringSet(values []string) map[string]bool {
+	set := make(map[string]bool, len(values))
+	for _, value := range values {
+		set[value] = true
+	}
+	return set
 }

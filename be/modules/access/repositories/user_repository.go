@@ -14,6 +14,7 @@ type UserRepositoryInterface interface {
 	GetAllUsers(ctx context.Context, filter user.UserFilterSearch) ([]models.User, int64, error)
 	GetUserByID(ctx context.Context, id uint) (*models.User, error)
 	GetUserByUsername(ctx context.Context, username string) (*models.User, error)
+	GetUserAccessByID(ctx context.Context, id uint) (*models.User, error)
 	CreateUser(ctx context.Context, user models.User) error
 	UpdateUser(ctx context.Context, user models.User) error
 	DeleteUser(ctx context.Context, id uint) error
@@ -40,8 +41,8 @@ func (u *UserRepository) GetAllUsers(ctx context.Context, filter user.UserFilter
 
 	if !filter.NeedFullData {
 		query = query.
-		Limit(filter.Limit).
-		Offset(filter.Offset())
+			Limit(filter.Limit).
+			Offset(filter.Offset())
 	}
 
 	var totalRecords int64
@@ -77,6 +78,20 @@ func (u *UserRepository) GetUserByID(ctx context.Context, id uint) (*models.User
 func (u *UserRepository) GetUserByUsername(ctx context.Context, username string) (*models.User, error) {
 	userModel := &models.User{}
 	if err := u.db.WithContext(ctx).Where("username = ?", username).First(userModel).Error; err != nil {
+		logger.FailIfError(1, err)
+		return nil, err
+	}
+
+	return userModel, nil
+}
+
+// GetUserAccessByID implements [UserRepositoryInterface].
+func (u *UserRepository) GetUserAccessByID(ctx context.Context, id uint) (*models.User, error) {
+	userModel := &models.User{}
+	if err := u.db.WithContext(ctx).
+		Preload("Roles.Permissions").
+		Preload("Roles.Menus").
+		First(userModel, id).Error; err != nil {
 		logger.FailIfError(1, err)
 		return nil, err
 	}

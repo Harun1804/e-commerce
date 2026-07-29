@@ -9,7 +9,7 @@ import (
 )
 
 type Service interface {
-	Generate(userID uint, sessionID string) (string, *Payload, error)
+	Generate(userID uint, sessionID string, roles []string, permissions []string) (string, *Payload, error)
 	Parse(token string) (*Payload, error)
 	ParseAllowExpired(token string) (*Payload, error)
 }
@@ -34,13 +34,15 @@ func New(
 }
 
 // Generate implements [Service].
-func (s *service) Generate(userID uint, sessionID string) (string, *Payload, error) {
+func (s *service) Generate(userID uint, sessionID string, roles []string, permissions []string) (string, *Payload, error) {
 	now := time.Now()
 	expiresAt := now.Add(s.expiredTime)
 
 	c := claims{
-		UserID:    userID,
-		SessionID: sessionID,
+		UserID:      userID,
+		SessionID:   sessionID,
+		Roles:       roles,
+		Permissions: permissions,
 	}
 
 	c.RegisteredClaims = jwtgo.RegisteredClaims{
@@ -61,9 +63,11 @@ func (s *service) Generate(userID uint, sessionID string) (string, *Payload, err
 	}
 
 	payload := &Payload{
-		UserID:    userID,
-		SessionID: sessionID,
-		ExpiresAt: expiresAt,
+		UserID:      userID,
+		SessionID:   sessionID,
+		Roles:       roles,
+		Permissions: permissions,
+		ExpiresAt:   expiresAt,
 	}
 
 	return signedToken, payload, nil
@@ -99,8 +103,10 @@ func (s *service) Parse(token string) (*Payload, error) {
 	}
 
 	payload := &Payload{
-		UserID:    c.UserID,
-		SessionID: c.SessionID,
+		UserID:      c.UserID,
+		SessionID:   c.SessionID,
+		Roles:       c.Roles,
+		Permissions: c.Permissions,
 	}
 
 	if c.ExpiresAt != nil {
@@ -131,8 +137,10 @@ func (s *service) ParseAllowExpired(token string) (*Payload, error) {
 	}
 
 	return &Payload{
-		UserID:    c.UserID,
-		SessionID: c.SessionID,
-		ExpiresAt: c.ExpiresAt.Time,
+		UserID:      c.UserID,
+		SessionID:   c.SessionID,
+		Roles:       c.Roles,
+		Permissions: c.Permissions,
+		ExpiresAt:   c.ExpiresAt.Time,
 	}, nil
 }
