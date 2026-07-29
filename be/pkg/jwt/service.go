@@ -4,12 +4,14 @@ import (
 	"errors"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	jwtgo "github.com/golang-jwt/jwt/v5"
 )
 
 type Service interface {
 	Generate(userID uint, sessionID string) (string, *Payload, error)
 	Parse(token string) (*Payload, error)
+	ParseAllowExpired(token string) (*Payload, error)
 }
 
 type service struct {
@@ -106,4 +108,31 @@ func (s *service) Parse(token string) (*Payload, error) {
 	}
 
 	return payload, nil
+}
+
+// ParseAllowExpired implements [Service].
+func (s *service) ParseAllowExpired(token string) (*Payload, error) {
+	c := &claims{}
+
+	_, err := jwt.ParseWithClaims(
+		token,
+		c,
+		func(t *jwt.Token) (interface{}, error) {
+			return []byte(s.secretKey), nil
+		},
+		jwt.WithIssuer(s.issuer),
+	)
+
+	if err != nil {
+		// Hanya abaikan error expired.
+		if !errors.Is(err, jwt.ErrTokenExpired) {
+			return nil, err
+		}
+	}
+
+	return &Payload{
+		UserID:    c.UserID,
+		SessionID: c.SessionID,
+		ExpiresAt: c.ExpiresAt.Time,
+	}, nil
 }

@@ -17,9 +17,11 @@ import (
 )
 
 var ErrInvalidCredentials = errors.New("invalid username or password")
+var ErrUnauthorize = errors.New("Unauthorize")
 
 type AuthUsecaseInterface interface {
 	Login(ctx context.Context, req auth.LoginRequest) (*auth.LoginResponse, error)
+	Refresh(ctx context.Context, req auth.RefreshTokenRequest) (*auth.LoginResponse, error)
 }
 
 type AuthUsecase struct {
@@ -86,6 +88,84 @@ func (a *AuthUsecase) Login(ctx context.Context, req auth.LoginRequest) (*auth.L
 
 	resp := auth.NewLoginResponse(token, refreshToken, payload.ExpiresAt)
 	return &resp, nil
+}
+
+// Refresh implements [AuthUsecaseInterface].
+func (a *AuthUsecase) Refresh(ctx context.Context, req auth.RefreshTokenRequest) (*auth.LoginResponse, error) {
+	payload, err := a.jwtService.ParseAllowExpired(req.AccessToken)
+	if err != nil {
+		logger.FailIfError(1, err)
+		return nil, err
+	}
+
+	session, err := a.sessionRepo.Get(
+		ctx,
+		payload.SessionID,
+	)
+
+	if err != nil {
+		logger.FailIfError(2, err)
+		return nil, err
+	}
+
+	if session == nil {
+		return nil, ErrUnauthorize
+	}
+
+	if session.Revoked {
+		return nil, ErrUnauthorize
+	}
+
+	if !a.refreshToken.Compare(
+		req.RefreshToken,
+		session.RefreshTokenHash,
+	) {
+		return nil, ErrUnauthorize
+	}
+
+	accessToken, jwtPayload, err := a.jwtService.Generate(
+		session.UserID,
+		session.ID,
+	)
+	if err != nil {
+		logger.FailIfError(3, err)
+		return nil, err
+	}
+
+	refreshToken,
+		refreshTokenHash,
+		err := a.refreshToken.Generate()
+	if err != nil {
+		logger.FailIfError(4, err)
+		return nil, err
+	}
+
+	now := time.Now()
+
+	update := repositories.NewSessionUpdate().
+		SetRefreshTokenHash(refreshTokenHash).
+		SetRefreshExpiredAt(now.Add(a.refreshExpiredTime)).
+		SetLastActivity(now).
+		SetIPAddress(req.IPAddress).
+		SetUserAgent(req.UserAgent)
+
+	err = a.sessionRepo.Update(
+		ctx,
+		session.ID,
+		update,
+	)
+	if err != nil {
+		logger.FailIfError(5, err)
+		return nil, err
+	}
+
+	response := auth.NewLoginResponse(
+		accessToken,
+		refreshToken,
+		jwtPayload.ExpiresAt,
+	)
+
+	return &response, nil
 }
 
 func (a *AuthUsecase) newSession(userID uint, sessionID, refreshTokenHash, ipAddress, userAgent string) models.Session {

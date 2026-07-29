@@ -8,4 +8,5 @@ import (
 
 func AuthRoutes(router fiber.Router, authController controllers.AuthControllerInterface) {
 	router.Post("/login", authController.Login)
+	router.Post("/refresh", authController.Refresh)
 }

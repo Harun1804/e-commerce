@@ -6,3 +6,11 @@ type LoginRequest struct {
 	IPAddress string
 	UserAgent string
 }
+
+type RefreshTokenRequest struct {
+	AccessToken  string `json:"accessToken" validate:"required"`
+	RefreshToken string `json:"refreshToken" validate:"required"`
+
+	IPAddress string
+	UserAgent string
+}

@@ -6,6 +6,7 @@ import (
 	"harun1804/e-commerce/modules/auth/models"
 	"strconv"
 	"time"
+
 	"github.com/redis/go-redis/v9"
 )
 
@@ -78,22 +79,22 @@ func (r *SessionRepository) Get(ctx context.Context, sessionID string) (*models.
 		return nil, redis.Nil
 	}
 
-	userID, err := strconv.ParseUint(sessionFieldUserID, 10, 64)
+	userID, err := strconv.ParseUint(result[sessionFieldUserID], 10, 64)
 	if err != nil {
 		return nil, err
 	}
 
-	createdAt, err := parseUnix(sessionFieldCreatedAt)
+	createdAt, err := parseUnix(result[sessionFieldCreatedAt])
 	if err != nil {
 		return nil, err
 	}
 
-	lastActivity, err := parseUnix(sessionFieldLastActivity)
+	lastActivity, err := parseUnix(result[sessionFieldLastActivity])
 	if err != nil {
 		return nil, err
 	}
 
-	refreshExpiredAt, err := parseUnix(sessionFieldRefreshExpiredAt)
+	refreshExpiredAt, err := parseUnix(result[sessionFieldRefreshExpiredAt])
 	if err != nil {
 		return nil, err
 	}

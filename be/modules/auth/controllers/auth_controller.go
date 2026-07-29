@@ -13,6 +13,7 @@ import (
 
 type AuthControllerInterface interface {
 	Login(c fiber.Ctx) error
+	Refresh(c fiber.Ctx) error
 }
 
 type AuthController struct {
@@ -44,6 +45,38 @@ func (a *AuthController) Login(c fiber.Ctx) error {
 	req.UserAgent = c.Get("User-Agent")
 
 	resp, err := a.authUsecase.Login(ctx, req)
+	if err != nil {
+		logger.FailIfError(3, err)
+		if errors.Is(err, usecases.ErrInvalidCredentials) {
+			return httpresponse.Unauthorized(c)
+		}
+
+		return httpresponse.Error(c, err)
+	}
+
+	return httpresponse.Success(c, "Login successfully", resp)
+}
+
+// Refresh implements [AuthControllerInterface].
+func (a *AuthController) Refresh(c fiber.Ctx) error {
+	ctx := c.RequestCtx()
+	req := authDto.RefreshTokenRequest{}
+
+	if err := c.Bind().Body(&req); err != nil {
+		logger.FailIfError(1, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.BadRequest(c, details)
+	}
+
+	if err := validator.Validate(&req); err != nil {
+		logger.FailIfError(2, err)
+		details := httpresponse.ErrorDetail(err)
+		return httpresponse.ValidationError(c, details)
+	}
+	req.IPAddress = c.IP()
+	req.UserAgent = c.Get("User-Agent")
+
+	resp, err := a.authUsecase.Refresh(ctx, req)
 	if err != nil {
 		logger.FailIfError(3, err)
 		if errors.Is(err, usecases.ErrInvalidCredentials) {
