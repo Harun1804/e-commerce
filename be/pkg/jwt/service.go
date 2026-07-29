@@ -9,7 +9,7 @@ import (
 )
 
 type Service interface {
-	Generate(userID uint, sessionID string, roles []string, permissions []string) (string, *Payload, error)
+	Generate(userID uint, sessionID string, roles []RoleClaim, permissions []string, menus []MenuClaim) (string, *Payload, error)
 	Parse(token string) (*Payload, error)
 	ParseAllowExpired(token string) (*Payload, error)
 }
@@ -34,7 +34,7 @@ func New(
 }
 
 // Generate implements [Service].
-func (s *service) Generate(userID uint, sessionID string, roles []string, permissions []string) (string, *Payload, error) {
+func (s *service) Generate(userID uint, sessionID string, roles []RoleClaim, permissions []string, menus []MenuClaim) (string, *Payload, error) {
 	now := time.Now()
 	expiresAt := now.Add(s.expiredTime)
 
@@ -43,6 +43,7 @@ func (s *service) Generate(userID uint, sessionID string, roles []string, permis
 		SessionID:   sessionID,
 		Roles:       roles,
 		Permissions: permissions,
+		Menus:       menus,
 	}
 
 	c.RegisteredClaims = jwtgo.RegisteredClaims{
@@ -67,6 +68,7 @@ func (s *service) Generate(userID uint, sessionID string, roles []string, permis
 		SessionID:   sessionID,
 		Roles:       roles,
 		Permissions: permissions,
+		Menus:       menus,
 		ExpiresAt:   expiresAt,
 	}
 
@@ -107,6 +109,7 @@ func (s *service) Parse(token string) (*Payload, error) {
 		SessionID:   c.SessionID,
 		Roles:       c.Roles,
 		Permissions: c.Permissions,
+		Menus:       c.Menus,
 	}
 
 	if c.ExpiresAt != nil {
@@ -141,6 +144,7 @@ func (s *service) ParseAllowExpired(token string) (*Payload, error) {
 		SessionID:   c.SessionID,
 		Roles:       c.Roles,
 		Permissions: c.Permissions,
+		Menus:       c.Menus,
 		ExpiresAt:   c.ExpiresAt.Time,
 	}, nil
 }

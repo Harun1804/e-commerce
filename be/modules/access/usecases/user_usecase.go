@@ -10,6 +10,7 @@ import (
 	"harun1804/e-commerce/pkg/conv"
 	"harun1804/e-commerce/pkg/hash"
 	"harun1804/e-commerce/pkg/httpresponse"
+	"harun1804/e-commerce/pkg/jwt"
 	"harun1804/e-commerce/pkg/logger"
 	"sort"
 
@@ -20,7 +21,7 @@ type UserUsecaseInterface interface {
 	GetAllUsers(ctx context.Context, filter user.UserFilterSearch) ([]models.User, int64, error)
 	GetUserByID(ctx context.Context, id uint) (*models.User, error)
 	GetUserByUsername(ctx context.Context, username string) (*models.User, error)
-	GetUserAccessClaims(ctx context.Context, id uint) ([]string, []string, error)
+	GetUserAccessClaims(ctx context.Context, id uint) ([]jwt.RoleClaim, []string, []jwt.MenuClaim, error)
 	CreateUser(ctx context.Context, req user.CreateUserRequest) error
 	UpdateUser(ctx context.Context, req user.UpdateUserRequest, id uint) error
 	DeleteUser(ctx context.Context, id uint) error
@@ -74,38 +75,67 @@ func (u *UserUsecase) GetUserByUsername(ctx context.Context, username string) (*
 	return user, err
 }
 
-func (u *UserUsecase) GetUserAccessClaims(ctx context.Context, id uint) ([]string, []string, error) {
+func (u *UserUsecase) GetUserAccessClaims(ctx context.Context, id uint) ([]jwt.RoleClaim, []string, []jwt.MenuClaim, error) {
 	user, err := u.userRepo.GetUserAccessByID(ctx, id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		logger.FailIfError(1, err)
-		return nil, nil, errors.New(httpresponse.NotFoundMessage(u.entity, "id", id))
+		return nil, nil, nil, errors.New(httpresponse.NotFoundMessage(u.entity, "id", id))
 	}
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
-	roleSet := map[string]bool{}
+	roleSet := map[uint]jwt.RoleClaim{}
 	permissionSet := map[string]bool{}
+	menuSet := map[uint]jwt.MenuClaim{}
 	for _, role := range user.Roles {
-		roleSet[role.Name] = true
+		roleSet[role.ID] = jwt.RoleClaim{
+			ID:   role.ID,
+			Name: role.Name,
+		}
 		for _, permission := range role.Permissions {
 			permissionSet[permission.Slug] = true
 		}
+		for _, menu := range role.Menus {
+			menuSet[menu.ID] = jwt.MenuClaim{
+				ID:          menu.ID,
+				ParentID:    menu.ParentId,
+				Name:        menu.Name,
+				Slug:        menu.Slug,
+				Icon:        menu.Icon,
+				Path:        menu.Path,
+				MenuOrder:   menu.MenuOrder,
+				Description: menu.Description,
+			}
+		}
 	}
 
-	roles := make([]string, 0, len(roleSet))
-	for roleName := range roleSet {
-		roles = append(roles, roleName)
+	roles := make([]jwt.RoleClaim, 0, len(roleSet))
+	for _, roleClaim := range roleSet {
+		roles = append(roles, roleClaim)
 	}
 
 	permissions := make([]string, 0, len(permissionSet))
 	for permissionSlug := range permissionSet {
 		permissions = append(permissions, permissionSlug)
 	}
-	sort.Strings(roles)
-	sort.Strings(permissions)
 
-	return roles, permissions, nil
+	menus := make([]jwt.MenuClaim, 0, len(menuSet))
+	for _, menuClaim := range menuSet {
+		menus = append(menus, menuClaim)
+	}
+	sort.Slice(roles, func(i, j int) bool {
+		return roles[i].ID < roles[j].ID
+	})
+	sort.Strings(permissions)
+	sort.Slice(menus, func(i, j int) bool {
+		if menus[i].MenuOrder == menus[j].MenuOrder {
+			return menus[i].ID < menus[j].ID
+		}
+		return menus[i].MenuOrder < menus[j].MenuOrder
+	})
+
+	return roles, permissions, menus, nil
 }
 
 // CreateUser implements [UserUsecaseInterface].

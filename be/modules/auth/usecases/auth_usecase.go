@@ -62,13 +62,13 @@ func (a *AuthUsecase) Login(ctx context.Context, req auth.LoginRequest) (*auth.L
 	}
 
 	sessionID := uuid.NewString()
-	roles, permissions, err := a.userUsecase.GetUserAccessClaims(ctx, user.ID)
+	roles, permissions, menus, err := a.userUsecase.GetUserAccessClaims(ctx, user.ID)
 	if err != nil {
 		logger.FailIfError(2, err)
 		return nil, err
 	}
 
-	token, payload, err := a.jwtService.Generate(user.ID, sessionID, roles, permissions)
+	token, payload, err := a.jwtService.Generate(user.ID, sessionID, roles, permissions, menus)
 	if err != nil {
 		logger.FailIfError(3, err)
 		return nil, err
@@ -130,7 +130,7 @@ func (a *AuthUsecase) Refresh(ctx context.Context, req auth.RefreshTokenRequest)
 		return nil, ErrUnauthorize
 	}
 
-	roles, permissions, err := a.userUsecase.GetUserAccessClaims(ctx, session.UserID)
+	roles, permissions, menus, err := a.userUsecase.GetUserAccessClaims(ctx, session.UserID)
 	if err != nil {
 		logger.FailIfError(3, err)
 		return nil, err
@@ -141,6 +141,7 @@ func (a *AuthUsecase) Refresh(ctx context.Context, req auth.RefreshTokenRequest)
 		session.ID,
 		roles,
 		permissions,
+		menus,
 	)
 	if err != nil {
 		logger.FailIfError(4, err)

@@ -16,6 +16,7 @@ const (
 	AuthenticatedSessionID   = "sessionID"
 	AuthenticatedRoles       = "roles"
 	AuthenticatedPermissions = "permissions"
+	AuthenticatedMenus       = "menus"
 )
 
 type AuthMiddleware struct {
@@ -48,19 +49,20 @@ func (m *AuthMiddleware) Handle(c fiber.Ctx) error {
 	c.Locals(AuthenticatedSessionID, payload.SessionID)
 	c.Locals(AuthenticatedRoles, payload.Roles)
 	c.Locals(AuthenticatedPermissions, payload.Permissions)
+	c.Locals(AuthenticatedMenus, payload.Menus)
 	return c.Next()
 }
 
 func (m *AuthMiddleware) RequireRoles(roles ...string) fiber.Handler {
 	requiredRoles := stringSet(roles)
 	return func(c fiber.Ctx) error {
-		userRoles, ok := c.Locals(AuthenticatedRoles).([]string)
+		userRoles, ok := c.Locals(AuthenticatedRoles).([]jwt.RoleClaim)
 		if !ok {
 			return httpresponse.Forbidden(c)
 		}
 
 		for _, role := range userRoles {
-			if requiredRoles[role] {
+			if requiredRoles[role.Name] {
 				return c.Next()
 			}
 		}
