@@ -4,34 +4,34 @@ import (
 	"context"
 	"errors"
 	"harun1804/e-commerce/modules/access/usecases"
-	authDto "harun1804/e-commerce/modules/auth/dtos/auth"
+	"harun1804/e-commerce/modules/auth/dtos/auth"
 	"harun1804/e-commerce/pkg/hash"
-	jwtHelper "harun1804/e-commerce/pkg/jwt"
+	"harun1804/e-commerce/pkg/jwt"
 	"harun1804/e-commerce/pkg/logger"
 )
 
 var ErrInvalidCredentials = errors.New("invalid username or password")
 
 type AuthUsecaseInterface interface {
-	Login(ctx context.Context, req authDto.LoginRequest) (*authDto.LoginResponse, error)
+	Login(ctx context.Context, req auth.LoginRequest) (*auth.LoginResponse, error)
 }
 
 type AuthUsecase struct {
 	userUsecase usecases.UserUsecaseInterface
-	jwtHelper   jwtHelper.HelperInterface
+	jwtService   jwt.Service
 }
 
 func NewAuthUsecase(
 	userUsecase usecases.UserUsecaseInterface,
-	jwtHelper jwtHelper.HelperInterface,
+	jwtService jwt.Service,
 ) AuthUsecaseInterface {
 	return &AuthUsecase{
 		userUsecase: userUsecase,
-		jwtHelper:   jwtHelper,
+		jwtService:   jwtService,
 	}
 }
 
-func (a *AuthUsecase) Login(ctx context.Context, req authDto.LoginRequest) (*authDto.LoginResponse, error) {
+func (a *AuthUsecase) Login(ctx context.Context, req auth.LoginRequest) (*auth.LoginResponse, error) {
 	user, err := a.userUsecase.GetUserByUsername(ctx, req.Username)
 	if err != nil {
 		logger.FailIfError(1, err)
@@ -42,12 +42,12 @@ func (a *AuthUsecase) Login(ctx context.Context, req authDto.LoginRequest) (*aut
 		return nil, ErrInvalidCredentials
 	}
 
-	token, expiredAt, err := a.jwtHelper.GenerateToken(user.ID)
+	token, payload, err := a.jwtService.Generate(user.ID, "abc")
 	if err != nil {
 		logger.FailIfError(2, err)
 		return nil, err
 	}
 
-	resp := authDto.NewLoginResponse(token, expiredAt)
+	resp := auth.NewLoginResponse(token, payload.ExpiresAt)
 	return &resp, nil
 }

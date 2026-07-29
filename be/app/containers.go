@@ -7,7 +7,8 @@ import (
 	accessCtrl "harun1804/e-commerce/modules/access/controllers"
 	authMod "harun1804/e-commerce/modules/auth"
 	authCtrl "harun1804/e-commerce/modules/auth/controllers"
-	jwtHelper "harun1804/e-commerce/pkg/jwt"
+	"harun1804/e-commerce/pkg/jwt"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -28,8 +29,12 @@ func BuildContainers() *Containers {
 func NewContainers(db *gorm.DB) *Containers {
 	cfg := configs.NewConfig()
 	roleController, _, permissionController, _, userController, userUsecase, menuController, _ := accessMod.BuildAccessModule(db)
-	jwt := jwtHelper.NewHelper(cfg.Jwt.Secret, cfg.Jwt.ExpiredTime)
-	authController, _ := authMod.BuildAuthModule(userUsecase, jwt)
+	jwtService := jwt.New(
+		cfg.Jwt.Secret,
+		time.Duration(cfg.Jwt.ExpiredTime)*time.Second,
+		cfg.Jwt.Issuer,
+	)
+	authController, _ := authMod.BuildAuthModule(userUsecase, jwtService)
 
 	return &Containers{
 		RoleController:       roleController,
@@ -37,6 +42,6 @@ func NewContainers(db *gorm.DB) *Containers {
 		UserController:       userController,
 		MenuController:       menuController,
 		AuthController:       authController,
-		AuthMiddleware:       middlewares.NewAuthMiddleware(jwt),
+		AuthMiddleware:       middlewares.NewAuthMiddleware(jwtService),
 	}
 }

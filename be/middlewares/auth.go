@@ -4,24 +4,25 @@ import (
 	"strings"
 
 	"harun1804/e-commerce/pkg/httpresponse"
-	jwtHelper "harun1804/e-commerce/pkg/jwt"
+	"harun1804/e-commerce/pkg/jwt"
 
 	"github.com/gofiber/fiber/v3"
 )
 
 const (
-	AuthorizationHeader = "Authorization"
-	BearerScheme        = "Bearer"
-	AuthenticatedUserID = "userID"
+	AuthorizationHeader    = "Authorization"
+	BearerScheme           = "Bearer"
+	AuthenticatedUserID    = "userID"
+	AuthenticatedSessionID = "sessionID"
 )
 
 type AuthMiddleware struct {
-	jwtHelper jwtHelper.HelperInterface
+	jwtService jwt.Service
 }
 
-func NewAuthMiddleware(jwtHelper jwtHelper.HelperInterface) *AuthMiddleware {
+func NewAuthMiddleware(jwtService jwt.Service) *AuthMiddleware {
 	return &AuthMiddleware{
-		jwtHelper: jwtHelper,
+		jwtService: jwtService,
 	}
 }
 
@@ -36,11 +37,12 @@ func (m *AuthMiddleware) Handle(c fiber.Ctx) error {
 		return httpresponse.Unauthorized(c)
 	}
 
-	userID, err := m.jwtHelper.DecodeToken(parts[1])
+	payload, err := m.jwtService.Parse(parts[1])
 	if err != nil {
 		return httpresponse.Unauthorized(c)
 	}
 
-	c.Locals(AuthenticatedUserID, userID)
+	c.Locals(AuthenticatedUserID, payload.UserID)
+	c.Locals(AuthenticatedSessionID, payload.SessionID)
 	return c.Next()
 }
