@@ -10,7 +10,8 @@ type Config struct {
 	App      AppConfig `json:"app"`
 	Database Database  `json:"database"`
 	Jwt      Jwt       `json:"jwt"`
-	Redis    RedisCfg     `json:"redis"`
+	Redis    RedisCfg  `json:"redis"`
+	Auth     Auth      `json:"auth"`
 }
 
 type AppConfig struct {
@@ -43,6 +44,10 @@ type RedisCfg struct {
 	DB   int    `json:"db"`
 }
 
+type Auth struct {
+	RefreshExpiredTime int `json:"refreshExpiredTime"`
+}
+
 func NewConfig() *Config {
 	return &Config{
 		App: AppConfig{
@@ -70,6 +75,9 @@ func NewConfig() *Config {
 			Port: viper.GetInt("REDIS_PORT"),
 			Pass: viper.GetString("REDIS_PASS"),
 			DB:   viper.GetInt("REDIS_DB"),
+		},
+		Auth: Auth{
+			RefreshExpiredTime: viper.GetInt("AUTH_REFRESH_EXPIRED_TIME"),
 		},
 	}
 }
