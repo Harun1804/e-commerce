@@ -47,6 +47,7 @@ type RedisCfg struct {
 
 type Auth struct {
 	RefreshExpiredTime int `json:"refreshExpiredTime"`
+	RefreshTokenLength int `json:"refreshTokenLength"`
 }
 
 func NewConfig() *Config {
@@ -80,6 +81,7 @@ func NewConfig() *Config {
 		},
 		Auth: Auth{
 			RefreshExpiredTime: viper.GetInt("AUTH_REFRESH_EXPIRED_TIME"),
+			RefreshTokenLength: viper.GetInt("AUTH_REFRESH_TOKEN_LENGTH"),
 		},
 	}
 }
