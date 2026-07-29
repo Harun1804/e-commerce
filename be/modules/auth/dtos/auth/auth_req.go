@@ -14,3 +14,7 @@ type RefreshTokenRequest struct {
 	IPAddress string
 	UserAgent string
 }
+
+type LogoutRequest struct {
+	SessionID string
+}

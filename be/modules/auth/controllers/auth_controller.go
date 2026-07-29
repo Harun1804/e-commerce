@@ -14,6 +14,7 @@ import (
 type AuthControllerInterface interface {
 	Login(c fiber.Ctx) error
 	Refresh(c fiber.Ctx) error
+	Logout(c fiber.Ctx) error
 }
 
 type AuthController struct {
@@ -86,5 +87,25 @@ func (a *AuthController) Refresh(c fiber.Ctx) error {
 		return httpresponse.Error(c, err)
 	}
 
-	return httpresponse.Success(c, "Login successfully", resp)
+	return httpresponse.Success(c, "Generate refresh successfully", resp)
+}
+
+// Logout implements [AuthControllerInterface].
+func (a *AuthController) Logout(c fiber.Ctx) error {
+	ctx := c.RequestCtx()
+	req := authDto.LogoutRequest{}
+
+	req.SessionID = c.Locals("sessionID").(string)
+
+	err := a.authUsecase.Logout(ctx, req)
+	if err != nil {
+		logger.FailIfError(1, err)
+		if errors.Is(err, usecases.ErrInvalidCredentials) {
+			return httpresponse.Unauthorized(c)
+		}
+
+		return httpresponse.Error(c, err)
+	}
+
+	return httpresponse.Success(c, "Logout successfully", nil)
 }

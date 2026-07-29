@@ -22,6 +22,7 @@ var ErrUnauthorize = errors.New("Unauthorize")
 type AuthUsecaseInterface interface {
 	Login(ctx context.Context, req auth.LoginRequest) (*auth.LoginResponse, error)
 	Refresh(ctx context.Context, req auth.RefreshTokenRequest) (*auth.LoginResponse, error)
+	Logout(ctx context.Context, req auth.LogoutRequest) error
 }
 
 type AuthUsecase struct {
@@ -166,6 +167,11 @@ func (a *AuthUsecase) Refresh(ctx context.Context, req auth.RefreshTokenRequest)
 	)
 
 	return &response, nil
+}
+
+// Logout implements [AuthUsecaseInterface].
+func (a *AuthUsecase) Logout(ctx context.Context, req auth.LogoutRequest) error {
+	return a.sessionRepo.Delete(ctx, req.SessionID)
 }
 
 func (a *AuthUsecase) newSession(userID uint, sessionID, refreshTokenHash, ipAddress, userAgent string) models.Session {
