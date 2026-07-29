@@ -40,6 +40,8 @@ func (a *AuthController) Login(c fiber.Ctx) error {
 		details := httpresponse.ErrorDetail(err)
 		return httpresponse.ValidationError(c, details)
 	}
+	req.IPAddress = c.IP()
+	req.UserAgent = c.Get("User-Agent")
 
 	resp, err := a.authUsecase.Login(ctx, req)
 	if err != nil {
