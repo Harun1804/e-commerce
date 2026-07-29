@@ -11,4 +11,5 @@ func AuthRoutes(router fiber.Router, authMiddleware *middlewares.AuthMiddleware,
 	router.Post("/login", authController.Login)
 	router.Post("/refresh", authController.Refresh)
 	router.Post("/logout", authMiddleware.Handle, authController.Logout)
+	router.Post("/logout-all", authMiddleware.Handle, authController.LogoutAll)
 }

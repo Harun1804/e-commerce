@@ -17,4 +17,5 @@ type RefreshTokenRequest struct {
 
 type LogoutRequest struct {
 	SessionID string
+	UserID    uint
 }

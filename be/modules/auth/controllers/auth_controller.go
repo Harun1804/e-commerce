@@ -15,6 +15,7 @@ type AuthControllerInterface interface {
 	Login(c fiber.Ctx) error
 	Refresh(c fiber.Ctx) error
 	Logout(c fiber.Ctx) error
+	LogoutAll(c fiber.Ctx) error
 }
 
 type AuthController struct {
@@ -95,6 +96,7 @@ func (a *AuthController) Logout(c fiber.Ctx) error {
 	ctx := c.RequestCtx()
 	req := authDto.LogoutRequest{}
 
+	req.UserID = c.Locals("userID").(uint)
 	req.SessionID = c.Locals("sessionID").(string)
 
 	err := a.authUsecase.Logout(ctx, req)
@@ -108,4 +110,25 @@ func (a *AuthController) Logout(c fiber.Ctx) error {
 	}
 
 	return httpresponse.Success(c, "Logout successfully", nil)
+}
+
+// LogoutAll implements [AuthControllerInterface].
+func (a *AuthController) LogoutAll(c fiber.Ctx) error {
+	ctx := c.RequestCtx()
+	req := authDto.LogoutRequest{}
+
+	req.UserID = c.Locals("userID").(uint)
+	req.SessionID = c.Locals("sessionID").(string)
+
+	err := a.authUsecase.LogoutAll(ctx, req)
+	if err != nil {
+		logger.FailIfError(1, err)
+		if errors.Is(err, usecases.ErrInvalidCredentials) {
+			return httpresponse.Unauthorized(c)
+		}
+
+		return httpresponse.Error(c, err)
+	}
+
+	return httpresponse.Success(c, "Logout All successfully", nil)
 }

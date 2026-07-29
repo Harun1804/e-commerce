@@ -23,6 +23,7 @@ type AuthUsecaseInterface interface {
 	Login(ctx context.Context, req auth.LoginRequest) (*auth.LoginResponse, error)
 	Refresh(ctx context.Context, req auth.RefreshTokenRequest) (*auth.LoginResponse, error)
 	Logout(ctx context.Context, req auth.LogoutRequest) error
+	LogoutAll(ctx context.Context, req auth.LogoutRequest) error
 }
 
 type AuthUsecase struct {
@@ -172,6 +173,30 @@ func (a *AuthUsecase) Refresh(ctx context.Context, req auth.RefreshTokenRequest)
 // Logout implements [AuthUsecaseInterface].
 func (a *AuthUsecase) Logout(ctx context.Context, req auth.LogoutRequest) error {
 	return a.sessionRepo.Delete(ctx, req.SessionID)
+}
+
+// LogoutAll implements [AuthUsecaseInterface].
+func (a *AuthUsecase) LogoutAll(ctx context.Context, req auth.LogoutRequest) error {
+	sessions, err := a.sessionRepo.GetUserSessions(
+		ctx,
+		req.UserID,
+	)
+	if err != nil {
+		logger.FailIfError(1, err)
+		return err
+	}
+
+	for _, sessionID := range sessions {
+		if err := a.sessionRepo.Delete(
+			ctx,
+			sessionID,
+		); err != nil {
+			logger.FailIfError(2, err)
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (a *AuthUsecase) newSession(userID uint, sessionID, refreshTokenHash, ipAddress, userAgent string) models.Session {
