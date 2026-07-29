@@ -7,6 +7,11 @@ import (
 	jwtgo "github.com/golang-jwt/jwt/v5"
 )
 
+type Service interface {
+	Generate(userID uint, sessionID string) (string, *Payload, error)
+	Parse(token string) (*Payload, error)
+}
+
 type service struct {
 	secretKey   []byte
 	expiredTime time.Duration
