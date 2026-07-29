@@ -59,6 +59,15 @@ func RunApplication() {
 	}
 	zap.L().Info("Database connection established successfully")
 
+	// Initialize redis connection
+	err = configs.ConnectionRedis()
+	if err != nil {
+		zap.L().Fatal("Failed to connect to redis", zap.Error(err))
+		return
+	}
+
+	zap.L().Info("Redis connection established successfully")
+
 	// Running Migrations
 	migrations.RunMigrations()
 	zap.L().Info("Database migrations completed successfully")
@@ -107,6 +116,7 @@ func RunApplication() {
 			zap.L().Fatal("Server forced to shutdown", zap.Error(err))
 		}
 
+		configs.CloseRedis()
 		configs.CloseDatabase()
 		<-ctx.Done()
 		zap.L().Info("Server shutdown gracefully")

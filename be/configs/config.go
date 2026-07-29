@@ -10,6 +10,7 @@ type Config struct {
 	App      AppConfig `json:"app"`
 	Database Database  `json:"database"`
 	Jwt      Jwt       `json:"jwt"`
+	Redis    RedisCfg     `json:"redis"`
 }
 
 type AppConfig struct {
@@ -35,6 +36,13 @@ type Jwt struct {
 	ExpiredTime int    `json:"expiredTime"`
 }
 
+type RedisCfg struct {
+	Host string `json:"host"`
+	Port int    `json:"port"`
+	Pass string `json:"password"`
+	DB   int    `json:"db"`
+}
+
 func NewConfig() *Config {
 	return &Config{
 		App: AppConfig{
@@ -54,8 +62,14 @@ func NewConfig() *Config {
 			DBMaxIdleConns: viper.GetInt("DB_MAX_IDLE_CONN"),
 		},
 		Jwt: Jwt{
-			Secret: viper.GetString("JWT_SECRET"),
+			Secret:      viper.GetString("JWT_SECRET"),
 			ExpiredTime: viper.GetInt("JWT_EXPIRED_TIME"),
+		},
+		Redis: RedisCfg{
+			Host: viper.GetString("REDIS_HOST"),
+			Port: viper.GetInt("REDIS_PORT"),
+			Pass: viper.GetString("REDIS_PASS"),
+			DB:   viper.GetInt("REDIS_DB"),
 		},
 	}
 }

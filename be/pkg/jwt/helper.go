@@ -11,7 +11,7 @@ import (
 
 type HelperInterface interface {
 	GenerateToken(userID uint) (string, time.Time, error)
-	DecodeToken(tokenString string) (int, error)
+	DecodeToken(tokenString string) (uint, error)
 }
 
 type Helper struct {
@@ -51,7 +51,7 @@ func (h *Helper) GenerateToken(userID uint) (string, time.Time, error) {
 	return tokenString, expirationTime, nil
 }
 
-func (h *Helper) DecodeToken(tokenString string) (int, error) {
+func (h *Helper) DecodeToken(tokenString string) (uint, error) {
 	if h.secret == "" {
 		return 0, errors.New("JWT secret is required")
 	}
@@ -74,5 +74,5 @@ func (h *Helper) DecodeToken(tokenString string) (int, error) {
 		return 0, fmt.Errorf("invalid userID in token subject: %v", err)
 	}
 
-	return userID, nil
+	return uint(userID), nil
 }
