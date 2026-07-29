@@ -27,9 +27,9 @@ func New(
 }
 
 // Generate implements [Service].
-func (s *service) Generate(userID uint, sessionID string) (string, error) {
-
+func (s *service) Generate(userID uint, sessionID string) (string, *Payload, error) {
 	now := time.Now()
+	expiresAt := now.Add(s.expiredTime)
 
 	c := claims{
 		UserID:    userID,
@@ -40,7 +40,7 @@ func (s *service) Generate(userID uint, sessionID string) (string, error) {
 		Issuer:    s.issuer,
 		IssuedAt:  jwtgo.NewNumericDate(now),
 		NotBefore: jwtgo.NewNumericDate(now),
-		ExpiresAt: jwtgo.NewNumericDate(now.Add(s.expiredTime)),
+		ExpiresAt: jwtgo.NewNumericDate(expiresAt),
 	}
 
 	token := jwtgo.NewWithClaims(
@@ -48,7 +48,18 @@ func (s *service) Generate(userID uint, sessionID string) (string, error) {
 		c,
 	)
 
-	return token.SignedString(s.secretKey)
+	signedToken, err := token.SignedString(s.secretKey)
+	if err != nil {
+		return "", nil, err
+	}
+
+	payload := &Payload{
+		UserID:    userID,
+		SessionID: sessionID,
+		ExpiresAt: expiresAt,
+	}
+
+	return signedToken, payload, nil
 }
 
 // Parse implements [Service].
@@ -80,8 +91,14 @@ func (s *service) Parse(token string) (*Payload, error) {
 		return nil, errors.New("invalid token")
 	}
 
-	return &Payload{
+	payload := &Payload{
 		UserID:    c.UserID,
 		SessionID: c.SessionID,
-	}, nil
+	}
+
+	if c.ExpiresAt != nil {
+		payload.ExpiresAt = c.ExpiresAt.Time
+	}
+
+	return payload, nil
 }
