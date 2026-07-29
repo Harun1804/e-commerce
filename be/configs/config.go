@@ -35,6 +35,7 @@ type Database struct {
 type Jwt struct {
 	Secret      string `json:"secret"`
 	ExpiredTime int    `json:"expiredTime"`
+	Issuer      string `json:"issuer"`
 }
 
 type RedisCfg struct {
@@ -69,6 +70,7 @@ func NewConfig() *Config {
 		Jwt: Jwt{
 			Secret:      viper.GetString("JWT_SECRET"),
 			ExpiredTime: viper.GetInt("JWT_EXPIRED_TIME"),
+			Issuer: viper.GetString("JWT_ISSUER"),
 		},
 		Redis: RedisCfg{
 			Host: viper.GetString("REDIS_HOST"),
